@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #171412;
+  --bg-elev: #1f1a17;
+  --panel: rgba(23, 20, 18, 0.94);
+  --panel-solid: #1b1714;
+  --card: rgba(34, 29, 25, 0.82);
+  --ink: #f4f1ec;
+  --ink-strong: #fbf9f5;
+  --soft: #b9afa2;
+  --muted: #8b8073;
+  --line: rgba(244, 241, 236, 0.14);
+  --line-strong: rgba(201, 174, 134, 0.42);
+  --gold: #c9ae86;
+  --gold-bright: #dfd0b4;
+  --gold-soft: rgba(201, 174, 134, 0.12);
+  --avail: #74c293;
+  --avail-bg: rgba(116, 194, 147, 0.14);
+  --resv: #dbb16a;
+  --resv-bg: rgba(219, 177, 106, 0.14);
+  --sold: #9ca0a4;
+  --sold-bg: rgba(156, 160, 164, 0.14);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel-solid);
+  --color-gold: var(--gold);
+  --color-gold-bright: var(--gold-bright);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-muted: var(--muted);
+  --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-manrope), system-ui, -apple-system, sans-serif;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(201, 174, 134, 0.25);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(201, 174, 134, 0.45);
+}
+
+input[type="range"] {
+  accent-color: var(--gold);
+}
+
+/* Primary sharp architectural button matching VRCONSTRUCTS main site */
+.btn-gold {
+  background: #ede8e0;
+  border: 1px solid #ede8e0;
+  color: #171412;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+}
+.btn-gold:hover:not(:disabled) {
+  background: #e4d4b9;
+  border-color: #e4d4b9;
+}
+.btn-gold:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.room-tag {
+  background: rgba(23, 20, 18, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(201, 174, 134, 0.4);
+  padding: 4px 9px;
+  font-size: 11px;
+  line-height: 1.32;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+  color: var(--ink);
+  pointer-events: none;
+  user-select: none;
+}
+.room-tag b {
+  color: var(--gold-bright);
+  font-weight: 600;
+}
