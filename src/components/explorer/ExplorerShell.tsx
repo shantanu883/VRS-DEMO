@@ -43,6 +43,7 @@ export function ExplorerShell() {
       if (st.enquireOpen) st.closeEnquire();
       else if (st.blueprintOpen) st.setBlueprintOpen(false);
       else if (st.compareOpen) st.setCompareOpen(false);
+      else if (st.tourActive) st.stopTour();
       else if (st.walkMode) st.exitWalk();
     };
     window.addEventListener('keydown', onKeyDown);

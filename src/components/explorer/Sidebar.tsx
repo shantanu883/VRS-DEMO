@@ -3,12 +3,16 @@
 import { useState } from 'react';
 import {
   ArrowUpRight,
+  Camera,
   ChevronDown,
   ChevronUp,
   Compass,
   Heart,
+  Layers,
   Link2,
   Map as MapIcon,
+  MapPin,
+  Play,
   Plus,
   Printer,
   Sun,
@@ -88,6 +92,9 @@ export function Sidebar() {
   const sofa = useExplorerStore((s) => s.sofa);
   const sunHour = useExplorerStore((s) => s.sunHour);
   const showSunArc = useExplorerStore((s) => s.showSunArc);
+  const showHeatmap = useExplorerStore((s) => s.showHeatmap);
+  const showAmenities = useExplorerStore((s) => s.showAmenities);
+  const tourActive = useExplorerStore((s) => s.tourActive);
   const quality = useExplorerStore((s) => s.quality);
   const activeTab = useExplorerStore((s) => s.activeTab);
   const sheetOpen = useExplorerStore((s) => s.sheetOpen);
@@ -104,6 +111,11 @@ export function Sidebar() {
   const setSofa = useExplorerStore((s) => s.setSofa);
   const setSunHour = useExplorerStore((s) => s.setSunHour);
   const setShowSunArc = useExplorerStore((s) => s.setShowSunArc);
+  const setShowHeatmap = useExplorerStore((s) => s.setShowHeatmap);
+  const setShowAmenities = useExplorerStore((s) => s.setShowAmenities);
+  const startTour = useExplorerStore((s) => s.startTour);
+  const stopTour = useExplorerStore((s) => s.stopTour);
+  const requestSnapshot = useExplorerStore((s) => s.requestSnapshot);
   const setQuality = useExplorerStore((s) => s.setQuality);
   const setActiveTab = useExplorerStore((s) => s.setActiveTab);
   const toggleSheet = useExplorerStore((s) => s.toggleSheet);
@@ -498,6 +510,40 @@ export function Sidebar() {
                 className={pillBtn(false)}
               >
                 Show whole building
+              </button>
+              <button
+                type="button"
+                onClick={() => (tourActive ? stopTour() : startTour())}
+                className={`${pillBtn(tourActive)} inline-flex items-center gap-1`}
+              >
+                <Play className="h-3 w-3 fill-current" />
+                {tourActive ? 'Stop tour' : 'Play tour'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowHeatmap(!showHeatmap)}
+                className={`${pillBtn(showHeatmap)} inline-flex items-center gap-1`}
+                title="Show availability colors on exterior tower"
+              >
+                <Layers className="h-3.5 w-3.5" />
+                Heatmap
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAmenities(!showAmenities)}
+                className={`${pillBtn(showAmenities)} inline-flex items-center gap-1`}
+                title="Show lobby, rooftop, and solar pins"
+              >
+                <MapPin className="h-3.5 w-3.5" />
+                Amenities
+              </button>
+              <button
+                type="button"
+                onClick={requestSnapshot}
+                className={`${pillBtn(false)} inline-flex items-center gap-1`}
+              >
+                <Camera className="h-3.5 w-3.5" />
+                Snapshot
               </button>
               {selectedInfo && (
                 <>
