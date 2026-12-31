@@ -3,15 +3,20 @@
 import { useState } from 'react';
 import {
   ArrowUpRight,
+  Camera,
   ChevronDown,
   ChevronUp,
   Compass,
   Heart,
+  Layers,
   Link2,
   Map as MapIcon,
+  MapPin,
+  Play,
   Plus,
   Printer,
   Sun,
+  Volume2,
 } from 'lucide-react';
 import { BrandMark } from '@/components/BrandMark';
 import {
@@ -88,6 +93,9 @@ export function Sidebar() {
   const sofa = useExplorerStore((s) => s.sofa);
   const sunHour = useExplorerStore((s) => s.sunHour);
   const showSunArc = useExplorerStore((s) => s.showSunArc);
+  const showHeatmap = useExplorerStore((s) => s.showHeatmap);
+  const showAmenities = useExplorerStore((s) => s.showAmenities);
+  const tourActive = useExplorerStore((s) => s.tourActive);
   const quality = useExplorerStore((s) => s.quality);
   const activeTab = useExplorerStore((s) => s.activeTab);
   const sheetOpen = useExplorerStore((s) => s.sheetOpen);
@@ -104,6 +112,11 @@ export function Sidebar() {
   const setSofa = useExplorerStore((s) => s.setSofa);
   const setSunHour = useExplorerStore((s) => s.setSunHour);
   const setShowSunArc = useExplorerStore((s) => s.setShowSunArc);
+  const setShowHeatmap = useExplorerStore((s) => s.setShowHeatmap);
+  const setShowAmenities = useExplorerStore((s) => s.setShowAmenities);
+  const startTour = useExplorerStore((s) => s.startTour);
+  const stopTour = useExplorerStore((s) => s.stopTour);
+  const requestSnapshot = useExplorerStore((s) => s.requestSnapshot);
   const setQuality = useExplorerStore((s) => s.setQuality);
   const setActiveTab = useExplorerStore((s) => s.setActiveTab);
   const toggleSheet = useExplorerStore((s) => s.toggleSheet);
@@ -187,9 +200,9 @@ export function Sidebar() {
             toggleSheet();
           }
         }}
-        className="relative flex cursor-pointer items-center justify-between gap-3 border-b border-[#d4af6a]/15 px-4 pt-4 pb-2.5 select-none md:hidden"
+        className="relative flex cursor-pointer items-center justify-between gap-3 border-b border-[#c9ae86]/15 px-4 pt-4 pb-2.5 select-none md:hidden"
       >
-        <div className="absolute top-1.5 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-[#d4af6a]/45" />
+        <div className="absolute top-1.5 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-[#c9ae86]/45" />
         <div className="min-w-0 flex-1">
           <div className="truncate font-serif text-[19px] font-semibold leading-tight text-[#fbf7f0]">
             {sheetTitle}
@@ -198,7 +211,7 @@ export function Sidebar() {
             {sheetSub}
           </div>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#d4af6a]/35 bg-[#d4af6a]/12 px-2.5 py-1.5 text-[11.5px] font-bold text-[#e3c386]">
+        <span className="inline-flex shrink-0 items-center gap-1 border border-[#c9ae86]/35 bg-[#c9ae86]/12 px-2.5 py-1.5 text-[11.5px] font-bold text-[#dfd0b4]">
           {sheetOpen ? (
             <>
               Hide <ChevronDown className="h-3.5 w-3.5" />
@@ -251,7 +264,7 @@ export function Sidebar() {
       {/* 4-Tab Bar */}
       <div
         role="tablist"
-        className="grid grid-cols-4 border-b border-[#d4af6a]/18 bg-[#0c0a08]/45"
+        className="grid grid-cols-4 border-b border-[#c9ae86]/18 bg-[#0c0a08]/45"
       >
         {TABS.map((t) => {
           const active = activeTab === t.id;
@@ -264,7 +277,7 @@ export function Sidebar() {
               onClick={() => setActiveTab(t.id)}
               className={`border-b-2 px-1 py-2.5 text-[10.5px] font-bold uppercase tracking-[0.06em] transition-colors ${
                 active
-                  ? 'border-[#d4af6a] bg-[#d4af6a]/[0.07] text-[#e3c386]'
+                  ? 'border-[#c9ae86] bg-[#c9ae86]/[0.07] text-[#dfd0b4]'
                   : 'border-transparent text-[#847766] hover:text-[#f4eee4]'
               }`}
             >
@@ -283,7 +296,7 @@ export function Sidebar() {
         {activeTab === 'explore' && (
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <h2 className="font-serif text-[16.5px] font-semibold tracking-[0.02em] text-[#e3c386]">
+              <h2 className="font-serif text-[16.5px] font-semibold tracking-[0.02em] text-[#dfd0b4]">
                 Filter Units
               </h2>
               <span className="text-[11px] font-semibold text-[#847766]">
@@ -318,14 +331,14 @@ export function Sidebar() {
             </div>
 
             <div className="mt-4 mb-2 flex items-center justify-between">
-              <h2 className="font-serif text-[16.5px] font-semibold tracking-[0.02em] text-[#e3c386]">
+              <h2 className="font-serif text-[16.5px] font-semibold tracking-[0.02em] text-[#dfd0b4]">
                 Select Floor
               </h2>
               <span className="text-[11px] font-semibold text-[#847766]">
                 Floors 1–{TOTAL_FLOORS}
               </span>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="mt-4 flex flex-wrap gap-1.5">
               {Array.from({ length: TOTAL_FLOORS }, (_, i) => i + 1).map((f) => (
                 <button
                   key={f}
@@ -338,10 +351,36 @@ export function Sidebar() {
               ))}
             </div>
 
+            {/* Featured Guided Voiceover Tour Trigger */}
+            <button
+              type="button"
+              onClick={() => (tourActive ? stopTour() : startTour())}
+              className={`mt-4 flex w-full items-center justify-between border px-3.5 py-2.5 text-left transition-colors ${
+                tourActive
+                  ? 'border-[#c9ae86] bg-[#c9ae86]/18 text-[#dfd0b4]'
+                  : 'border-[#c9ae86]/40 bg-[#c9ae86]/[0.07] text-[#f4f1ec] hover:border-[#c9ae86] hover:bg-[#c9ae86]/14'
+              }`}
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <span className="flex h-7 w-7 items-center justify-center border border-[#c9ae86]/50 bg-[#171412]/70 text-[#e4cfa9]">
+                  <Play className="h-3 w-3 fill-current" />
+                </span>
+                <span className="flex flex-col leading-tight">
+                  <span className="text-xs font-semibold tracking-[0.03em]">
+                    {tourActive ? 'Stop Guided Tour' : 'Play Guided Tour'}
+                  </span>
+                  <span className="text-[10.5px] text-[#b9afa2]">
+                    5-stop walkthrough with voiceover
+                  </span>
+                </span>
+              </span>
+              <Volume2 className="h-4 w-4 text-[#c9ae86]" />
+            </button>
+
             {floor > 0 && (
               <div className="mt-4">
                 <div className="mb-2 flex items-center justify-between">
-                  <h2 className="font-serif text-[16.5px] font-semibold tracking-[0.02em] text-[#e3c386]">
+                  <h2 className="font-serif text-[16.5px] font-semibold tracking-[0.02em] text-[#dfd0b4]">
                     Select Flat
                   </h2>
                   <span className="text-[11px] font-semibold text-[#847766]">
@@ -385,34 +424,59 @@ export function Sidebar() {
 
             {/* Selected Flat Card */}
             {selectedInfo && (
-              <div className="mt-3.5 rounded-xl border border-[#d4af6a]/35 bg-gradient-to-br from-[#28211b]/90 to-[#191410]/95 p-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="font-serif text-[19px] font-bold leading-tight text-[#fbf7f0]">
-                    Flat {selectedInfo.flatNo} ({selectedInfo.id}) ·{' '}
-                    {selectedInfo.T.name}
+              <div className="mt-4 border border-[#c9ae86]/40 bg-gradient-to-br from-[#231e19] to-[#171412] p-3.5 shadow-[0_12px_32px_rgba(0,0,0,0.34)]">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="font-serif text-[21px] font-normal leading-tight text-[#fbf9f5]">
+                    Flat {selectedInfo.flatNo}{' '}
+                    <span className="text-[#c9ae86]">({selectedInfo.id})</span>
                   </div>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-[0.05em] ${badgeClass(
+                    className={`px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] ${badgeClass(
                       selectedInfo.status
                     )}`}
                   >
                     {selectedInfo.status}
                   </span>
                 </div>
-                <div className="mt-1 text-xs text-[#afa290]">
-                  {selectedInfo.T.area} · {fmtINR(selectedInfo.totalRupees)} (
-                  {fmtCompact(selectedInfo.pricePerSqFt)}/sq ft)
+
+                {/* Crisp 3-metric architectural strip */}
+                <div className="mt-2.5 grid grid-cols-3 border border-[#f4f1ec]/12 bg-[#14110e]/60 text-center">
+                  <div className="border-r border-[#f4f1ec]/10 px-1.5 py-2">
+                    <div className="text-[9px] uppercase tracking-[0.1em] text-[#8b8073]">
+                      Type
+                    </div>
+                    <div className="mt-0.5 text-[11.5px] font-semibold text-[#f4f1ec]">
+                      {selectedInfo.T.name}
+                    </div>
+                  </div>
+                  <div className="border-r border-[#f4f1ec]/10 px-1.5 py-2">
+                    <div className="text-[9px] uppercase tracking-[0.1em] text-[#8b8073]">
+                      Area
+                    </div>
+                    <div className="mt-0.5 text-[11.5px] font-semibold text-[#f4f1ec]">
+                      {selectedInfo.T.areaNum} ft²
+                    </div>
+                  </div>
+                  <div className="px-1.5 py-2">
+                    <div className="text-[9px] uppercase tracking-[0.1em] text-[#8b8073]">
+                      Sample
+                    </div>
+                    <div className="mt-0.5 text-[11.5px] font-semibold text-[#dfd0b4]">
+                      {fmtINR(selectedInfo.totalRupees).replace(' crore', ' Cr').replace(' lakh', ' L')}
+                    </div>
+                  </div>
                 </div>
-                <div className="mt-0.5 text-[11.5px] text-[#afa290]">
-                  Base {fmtINR(selectedInfo.T.basePriceLakhs * 100000)} + Floor
-                  rise {fmtINR((selectedInfo.f - 1) * FLOOR_RISE_LAKHS * 100000)}{' '}
-                  <em className="text-[#847766]">(sample)</em>
+
+                <div className="mt-2 text-[11px] text-[#8b8073]">
+                  Rate {fmtCompact(selectedInfo.pricePerSqFt)}/sq ft · Floor rise{' '}
+                  {fmtINR((selectedInfo.f - 1) * FLOOR_RISE_LAKHS * 100000)}
                 </div>
-                <div className="mt-2.5 border-t border-dashed border-[#d4af6a]/25 pt-2 text-[11.5px] leading-relaxed text-[#f4eee4]">
-                  <b className="text-[#e3c386]">Aspect:</b>{' '}
+                <div className="mt-2 border-t border-dashed border-[#c9ae86]/25 pt-2 text-[11.5px] leading-relaxed text-[#dfd0b4]">
+                  <span className="font-semibold text-[#c9ae86]">Aspect:</span>{' '}
                   {selectedInfo.facing}
-                  <br />
-                  {selectedInfo.vastu}
+                  <div className="mt-0.5 text-[#b9afa2]">
+                    {selectedInfo.vastu}
+                  </div>
                 </div>
 
                 <button
@@ -468,81 +532,109 @@ export function Sidebar() {
                     title="Open printable unit sheet / PDF"
                   >
                     <Printer className="h-3.5 w-3.5" />
-                    Sheet
+                    PDF
                   </button>
                 </div>
               </div>
             )}
 
-            <h2 className="mt-4 mb-2 font-serif text-[16.5px] font-semibold tracking-[0.02em] text-[#e3c386]">
-              View &amp; Tools
-            </h2>
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => zoomStep(0.8)}
-                className={pillBtn(false)}
-              >
-                Zoom in
-              </button>
-              <button
-                type="button"
-                onClick={() => zoomStep(1.25)}
-                className={pillBtn(false)}
-              >
-                Zoom out
-              </button>
-              <button
-                type="button"
-                onClick={showWholeBuilding}
-                className={pillBtn(false)}
-              >
-                Show whole building
-              </button>
-              {selectedInfo && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setBlueprintOpen(true)}
-                    className={`${pillBtn(false)} inline-flex items-center gap-1`}
-                  >
-                    <MapIcon className="h-3.5 w-3.5" />
-                    2D Blueprint
-                  </button>
-                  <button
-                    type="button"
-                    onClick={enterWalk}
-                    className={`${pillBtn(false)} inline-flex items-center gap-1`}
-                  >
-                    <Compass className="h-3.5 w-3.5" />
-                    Walk inside
-                  </button>
-                  <button
-                    type="button"
-                    onClick={triggerBalconyView}
-                    className={pillBtn(false)}
-                  >
-                    Balcony view
-                  </button>
-                </>
-              )}
-              <button
-                type="button"
-                onClick={handleShare}
-                className={`${pillBtn(false)} inline-flex items-center gap-1`}
-              >
-                <Link2 className="h-3.5 w-3.5" />
-                Copy link
-              </button>
+            <div className="mt-4 border-t border-[#f4f1ec]/10 pt-3.5">
+              <h2 className="mb-2 font-serif text-[16.5px] font-semibold tracking-[0.02em] text-[#dfd0b4]">
+                View &amp; Tools
+              </h2>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => zoomStep(0.8)}
+                  className={pillBtn(false)}
+                >
+                  Zoom in
+                </button>
+                <button
+                  type="button"
+                  onClick={() => zoomStep(1.25)}
+                  className={pillBtn(false)}
+                >
+                  Zoom out
+                </button>
+                <button
+                  type="button"
+                  onClick={showWholeBuilding}
+                  className={`${pillBtn(false)} col-span-2`}
+                >
+                  Show whole building
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowHeatmap(!showHeatmap)}
+                  className={`${pillBtn(showHeatmap)} inline-flex items-center justify-center gap-1.5`}
+                  title="Show availability colors on exterior tower"
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  Heatmap
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAmenities(!showAmenities)}
+                  className={`${pillBtn(showAmenities)} inline-flex items-center justify-center gap-1.5`}
+                  title="Show lobby, rooftop, and solar pins"
+                >
+                  <MapPin className="h-3.5 w-3.5" />
+                  Amenities
+                </button>
+                {selectedInfo && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setBlueprintOpen(true)}
+                      className={`${pillBtn(false)} inline-flex items-center justify-center gap-1.5`}
+                    >
+                      <MapIcon className="h-3.5 w-3.5" />
+                      2D Blueprint
+                    </button>
+                    <button
+                      type="button"
+                      onClick={enterWalk}
+                      className={`${pillBtn(false)} inline-flex items-center justify-center gap-1.5`}
+                    >
+                      <Compass className="h-3.5 w-3.5" />
+                      Walk inside
+                    </button>
+                    <button
+                      type="button"
+                      onClick={triggerBalconyView}
+                      className={`${pillBtn(false)} col-span-2`}
+                    >
+                      Balcony view
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={requestSnapshot}
+                  className={`${pillBtn(false)} inline-flex items-center justify-center gap-1.5`}
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                  Snapshot
+                </button>
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className={`${pillBtn(false)} inline-flex items-center justify-center gap-1.5`}
+                >
+                  <Link2 className="h-3.5 w-3.5" />
+                  Copy link
+                </button>
+              </div>
             </div>
 
-            <h2 className="mt-4 mb-2 font-serif text-[16.5px] font-semibold tracking-[0.02em] text-[#e3c386]">
+            <h2 className="mt-4 mb-2 font-serif text-[16.5px] font-semibold tracking-[0.02em] text-[#dfd0b4]">
               Sun-Path &amp; Mood
             </h2>
             <div className="mb-2">
               <div className="mb-1 flex justify-between text-xs font-semibold">
                 <span>Time of day</span>
-                <span className="font-bold text-[#e3c386]">
+                <span className="font-bold text-[#dfd0b4]">
                   {formatHour(sunHour)}
                 </span>
               </div>
@@ -604,7 +696,7 @@ export function Sidebar() {
 
             <p className="mt-3.5 border-t border-white/[0.06] pt-2.5 text-[11px] leading-relaxed text-[#847766]">
               Interactive demo by{' '}
-              <b className="text-[#e3c386]">VRconstructS</b>. {PROJECT_NAME}{' '}
+              <b className="text-[#dfd0b4]">VRCONSTRUCTS</b>. {PROJECT_NAME}{' '}
               uses sample layouts, illustrative floor-rise charges (+₹1.5
               L/floor), sample availability, and demo pricing only.
             </p>
@@ -615,13 +707,13 @@ export function Sidebar() {
         {activeTab === 'customize' && (
           <div>
             {!selectedInfo && (
-              <p className="mb-3 rounded-lg border border-[#d4af6a]/20 bg-[#d4af6a]/[0.06] p-2.5 text-xs text-[#afa290]">
-                Select any flat in <b className="text-[#e3c386]">Explore</b> to
+              <p className="mb-3 border border-[#c9ae86]/20 bg-[#c9ae86]/[0.06] p-2.5 text-xs text-[#afa290]">
+                Select any flat in <b className="text-[#dfd0b4]">Explore</b> to
                 customize its furnished 3D interior live.
               </p>
             )}
 
-            <h2 className="mb-2 font-serif text-[16.5px] font-semibold text-[#e3c386]">
+            <h2 className="mb-2 font-serif text-[16.5px] font-semibold text-[#dfd0b4]">
               Furnishing Level
             </h2>
             <div className="flex flex-wrap gap-1.5">
@@ -643,7 +735,7 @@ export function Sidebar() {
               ))}
             </div>
 
-            <h2 className="mt-4 mb-2 font-serif text-[16.5px] font-semibold text-[#e3c386]">
+            <h2 className="mt-4 mb-2 font-serif text-[16.5px] font-semibold text-[#dfd0b4]">
               Flooring Finish
             </h2>
             <div className="flex flex-wrap gap-1.5">
@@ -663,7 +755,7 @@ export function Sidebar() {
               ))}
             </div>
 
-            <h2 className="mt-4 mb-2 font-serif text-[16.5px] font-semibold text-[#e3c386]">
+            <h2 className="mt-4 mb-2 font-serif text-[16.5px] font-semibold text-[#dfd0b4]">
               Sofa &amp; Accent Palette
             </h2>
             <div className="flex flex-wrap gap-1.5">
@@ -693,7 +785,7 @@ export function Sidebar() {
         {/* TAB: FINANCE */}
         {activeTab === 'finance' && (
           <div>
-            <p className="mb-3 text-[12.5px] font-bold text-[#e3c386]">
+            <p className="mb-3 text-[12.5px] font-bold text-[#dfd0b4]">
               {selectedInfo
                 ? `Flat ${selectedInfo.flatNo} (${selectedInfo.T.name}) · ${fmtINR(
                     selectedInfo.totalRupees
@@ -706,7 +798,7 @@ export function Sidebar() {
             <div className="mb-3">
               <div className="mb-1 flex justify-between text-xs font-semibold">
                 <span>Down Payment</span>
-                <span className="text-[#e3c386]">{dpPct}%</span>
+                <span className="text-[#dfd0b4]">{dpPct}%</span>
               </div>
               <input
                 type="range"
@@ -722,7 +814,7 @@ export function Sidebar() {
             <div className="mb-3">
               <div className="mb-1 flex justify-between text-xs font-semibold">
                 <span>Interest Rate (p.a.)</span>
-                <span className="text-[#e3c386]">{rate.toFixed(1)}%</span>
+                <span className="text-[#dfd0b4]">{rate.toFixed(1)}%</span>
               </div>
               <input
                 type="range"
@@ -738,7 +830,7 @@ export function Sidebar() {
             <div className="mb-3">
               <div className="mb-1 flex justify-between text-xs font-semibold">
                 <span>Loan Tenure</span>
-                <span className="text-[#e3c386]">{tenure} yrs</span>
+                <span className="text-[#dfd0b4]">{tenure} yrs</span>
               </div>
               <input
                 type="range"
@@ -752,21 +844,21 @@ export function Sidebar() {
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <div className="col-span-2 rounded-xl border border-[#d4af6a]/35 bg-[#d4af6a]/12 p-3">
+              <div className="col-span-2 border border-[#c9ae86]/35 bg-[#c9ae86]/12 p-3">
                 <div className="text-[11px] text-[#afa290]">
                   Estimated Monthly EMI (Sample)
                 </div>
-                <div className="mt-0.5 text-[21px] font-extrabold text-[#e3c386]">
+                <div className="mt-0.5 text-[21px] font-extrabold text-[#dfd0b4]">
                   {fmtCompact(emi)} / mo
                 </div>
               </div>
-              <div className="rounded-xl border border-[#d4af6a]/15 bg-[#221c17]/75 p-2.5">
+              <div className="border border-[#c9ae86]/15 bg-[#221c17]/75 p-2.5">
                 <div className="text-[10.5px] text-[#847766]">Loan Amount</div>
                 <div className="mt-0.5 text-[13.5px] font-bold text-[#fbf7f0]">
                   {fmtINR(loan)}
                 </div>
               </div>
-              <div className="rounded-xl border border-[#d4af6a]/15 bg-[#221c17]/75 p-2.5">
+              <div className="border border-[#c9ae86]/15 bg-[#221c17]/75 p-2.5">
                 <div className="text-[10.5px] text-[#847766]">
                   Total Interest
                 </div>
@@ -774,7 +866,7 @@ export function Sidebar() {
                   {fmtINR(totalInterest)}
                 </div>
               </div>
-              <div className="rounded-xl border border-[#d4af6a]/15 bg-[#221c17]/75 p-2.5">
+              <div className="border border-[#c9ae86]/15 bg-[#221c17]/75 p-2.5">
                 <div className="text-[10.5px] text-[#847766]">
                   Stamp Duty (6% est.)
                 </div>
@@ -782,7 +874,7 @@ export function Sidebar() {
                   {fmtINR(finInfo.totalRupees * 0.06)}
                 </div>
               </div>
-              <div className="rounded-xl border border-[#d4af6a]/15 bg-[#221c17]/75 p-2.5">
+              <div className="border border-[#c9ae86]/15 bg-[#221c17]/75 p-2.5">
                 <div className="text-[10.5px] text-[#847766]">
                   Registration (1% est.)
                 </div>
@@ -799,7 +891,7 @@ export function Sidebar() {
             <button
               type="button"
               onClick={() => openEnquire(finInfo)}
-              className="btn-gold mt-3 w-full rounded-lg px-4 py-2.5 text-xs"
+              className="btn-gold mt-3 w-full px-4 py-2.5 text-xs"
             >
               Enquire about this flat
             </button>
@@ -810,7 +902,7 @@ export function Sidebar() {
         {activeTab === 'saved' && (
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <h2 className="font-serif text-[16.5px] font-semibold text-[#e3c386]">
+              <h2 className="font-serif text-[16.5px] font-semibold text-[#dfd0b4]">
                 Compare Units
               </h2>
               <span className="text-[11px] font-semibold text-[#847766]">
@@ -828,7 +920,7 @@ export function Sidebar() {
                   return (
                     <div
                       key={k}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-[#d4af6a]/18 bg-[#221c17]/75 px-3 py-2.5"
+                      className="flex items-center justify-between gap-2 border border-[#c9ae86]/18 bg-[#221c17]/75 px-3 py-2.5"
                     >
                       <div>
                         <div className="text-[13px] font-bold text-[#fbf7f0]">
@@ -841,7 +933,7 @@ export function Sidebar() {
                       <button
                         type="button"
                         onClick={() => toggleCompare(k)}
-                        className="rounded-lg border border-[#d4af6a]/20 px-2.5 py-1 text-[11px] font-semibold text-[#f4eee4] hover:border-[#d4af6a]/50"
+                        className="border border-[#c9ae86]/20 px-2.5 py-1 text-[11px] font-semibold text-[#f4eee4] hover:border-[#c9ae86]/50"
                       >
                         Remove
                       </button>
@@ -854,13 +946,13 @@ export function Sidebar() {
               type="button"
               disabled={compareList.length < 2}
               onClick={() => setCompareOpen(true)}
-              className="btn-gold mt-2.5 w-full rounded-lg px-4 py-2 text-xs"
+              className="btn-gold mt-2.5 w-full px-4 py-2 text-xs"
             >
               Compare ({compareList.length}/2)
             </button>
 
             <div className="mt-5 mb-2 flex items-center justify-between">
-              <h2 className="font-serif text-[16.5px] font-semibold text-[#e3c386]">
+              <h2 className="font-serif text-[16.5px] font-semibold text-[#dfd0b4]">
                 Shortlisted Flats
               </h2>
               <span className="text-[11px] font-semibold text-[#847766]">
@@ -878,7 +970,7 @@ export function Sidebar() {
                   return (
                     <div
                       key={k}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-[#d4af6a]/18 bg-[#221c17]/75 px-3 py-2.5"
+                      className="flex items-center justify-between gap-2 border border-[#c9ae86]/18 bg-[#221c17]/75 px-3 py-2.5"
                     >
                       <button
                         type="button"
@@ -899,7 +991,7 @@ export function Sidebar() {
                         type="button"
                         onClick={() => toggleFavorite(k)}
                         aria-label="Remove from shortlist"
-                        className="rounded-lg border border-[#d4af6a]/20 px-2.5 py-1 text-[11px] font-semibold text-[#f4eee4] hover:border-[#d4af6a]/50"
+                        className="border border-[#c9ae86]/20 px-2.5 py-1 text-[11px] font-semibold text-[#f4eee4] hover:border-[#c9ae86]/50"
                       >
                         ✕
                       </button>

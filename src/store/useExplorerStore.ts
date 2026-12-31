@@ -39,6 +39,12 @@ interface ExplorerState {
   sofa: SofaOption;
   sunHour: number;
   showSunArc: boolean;
+  showHeatmap: boolean;
+  showAmenities: boolean;
+  tourActive: boolean;
+  tourIndex: number;
+  tourPaused: boolean;
+  tourVoiceEnabled: boolean;
   quality: QualityMode;
   activeTab: SidebarTab;
   walkMode: boolean;
@@ -56,9 +62,12 @@ interface ExplorerState {
   toast: string | null;
   camCommand: CameraCommand | null;
   walkJump: WalkJumpCommand | null;
+  snapshotRequestId: number;
+  focusAmenity: { id: number; key: 'lobby' | 'pergola' | 'solar' } | null;
 
   // Actions
   selectFloor: (f: number) => void;
+  hoverSelectFloor: (f: number) => void;
   selectFlat: (f: number, id: UnitId) => void;
   showWholeBuilding: () => void;
   setFilterMode: (m: FilterMode) => void;
@@ -67,6 +76,19 @@ interface ExplorerState {
   setSofa: (s: SofaOption) => void;
   setSunHour: (h: number) => void;
   setShowSunArc: (show: boolean) => void;
+  setShowHeatmap: (show: boolean) => void;
+  setShowAmenities: (show: boolean) => void;
+  startTour: () => void;
+  stopTour: () => void;
+  setTourIndex: (idx: number) => void;
+  nextTourStop: () => void;
+  prevTourStop: () => void;
+  toggleTourPaused: () => void;
+  toggleTourVoice: () => void;
+  requestSnapshot: () => void;
+  focusOnAmenity: (key: 'lobby' | 'pergola' | 'solar') => void;
+  stepFloor: (delta: 1 | -1) => void;
+  stepFlat: (delta: 1 | -1) => void;
   setQuality: (q: QualityMode) => void;
   setActiveTab: (t: SidebarTab) => void;
   setSheetOpen: (open: boolean) => void;
@@ -106,6 +128,12 @@ export const useExplorerStore = create<ExplorerState>()(
       sofa: 'sage',
       sunHour: 17.2,
       showSunArc: false,
+      showHeatmap: false,
+      showAmenities: false,
+      tourActive: false,
+      tourIndex: 0,
+      tourPaused: false,
+      tourVoiceEnabled: true,
       quality: 'high',
       activeTab: 'explore',
       walkMode: false,
@@ -123,20 +151,33 @@ export const useExplorerStore = create<ExplorerState>()(
       toast: null,
       camCommand: null,
       walkJump: null,
+      snapshotRequestId: 0,
+      focusAmenity: null,
 
       selectFloor: (f) =>
         set({
           floor: f,
           flat: null,
           walkMode: false,
+          tourActive: false,
           camCommand: { id: cmdSeq++, kind: 'floor' },
         }),
+
+      // Selects a floor on hover without hijacking or zooming the camera
+      hoverSelectFloor: (f) => {
+        const s = get();
+        if (s.walkMode || s.tourActive || s.flat !== null || s.floor === f) {
+          return;
+        }
+        set({ floor: f, flat: null });
+      },
 
       selectFlat: (f, id) =>
         set({
           floor: f,
           flat: id,
           walkMode: false,
+          tourActive: false,
           camCommand: { id: cmdSeq++, kind: 'flat' },
         }),
 
@@ -145,6 +186,7 @@ export const useExplorerStore = create<ExplorerState>()(
           floor: 0,
           flat: null,
           walkMode: false,
+          tourActive: false,
           camCommand: { id: cmdSeq++, kind: 'building' },
         }),
 
@@ -154,6 +196,57 @@ export const useExplorerStore = create<ExplorerState>()(
       setSofa: (sofa) => set({ sofa }),
       setSunHour: (sunHour) => set({ sunHour }),
       setShowSunArc: (showSunArc) => set({ showSunArc }),
+      setShowHeatmap: (showHeatmap) => set({ showHeatmap }),
+      setShowAmenities: (showAmenities) => set({ showAmenities }),
+      startTour: () =>
+        set({
+          tourActive: true,
+          tourIndex: 0,
+          tourPaused: false,
+          walkMode: false,
+          sheetOpen: false,
+          floor: 0,
+          flat: null,
+        }),
+      stopTour: () => set({ tourActive: false, tourPaused: false }),
+      setTourIndex: (tourIndex) => set({ tourIndex, tourPaused: false }),
+      nextTourStop: () =>
+        set((s) => ({
+          tourIndex: Math.min(4, s.tourIndex + 1),
+          tourPaused: false,
+        })),
+      prevTourStop: () =>
+        set((s) => ({
+          tourIndex: Math.max(0, s.tourIndex - 1),
+          tourPaused: false,
+        })),
+      toggleTourPaused: () => set((s) => ({ tourPaused: !s.tourPaused })),
+      toggleTourVoice: () =>
+        set((s) => ({ tourVoiceEnabled: !s.tourVoiceEnabled })),
+      requestSnapshot: () =>
+        set((s) => ({ snapshotRequestId: s.snapshotRequestId + 1 })),
+      focusOnAmenity: (key) =>
+        set({
+          tourActive: false,
+          walkMode: false,
+          floor: 0,
+          flat: null,
+          focusAmenity: { id: cmdSeq++, key },
+        }),
+      stepFloor: (delta) => {
+        const { floor, selectFloor } = get();
+        const cur = floor || (delta > 0 ? 0 : 8);
+        const next = Math.max(1, Math.min(7, cur + delta));
+        selectFloor(next);
+      },
+      stepFlat: (delta) => {
+        const { floor, flat, selectFlat } = get();
+        const order: UnitId[] = ['A', 'B', 'C', 'D'];
+        const targetFloor = floor || 1;
+        const idx = flat ? order.indexOf(flat) : delta > 0 ? -1 : 0;
+        const nextId = order[(idx + delta + order.length) % order.length];
+        selectFlat(targetFloor, nextId);
+      },
       setQuality: (quality) => set({ quality }),
       setActiveTab: (activeTab) => set({ activeTab }),
       setSheetOpen: (sheetOpen) => set({ sheetOpen }),

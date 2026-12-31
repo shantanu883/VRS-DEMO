@@ -16,6 +16,7 @@ import {
   type UnitId,
 } from '@/data/skyline';
 import { buildProceduralTextures, createCanvasTexture } from '@/lib/textures';
+import { TOUR_STOPS } from '@/data/tour';
 import {
   useExplorerStore,
   type FlooringOption,
@@ -98,12 +99,23 @@ export function TowerScene() {
   const sofa = useExplorerStore((s) => s.sofa);
   const sunHour = useExplorerStore((s) => s.sunHour);
   const showSunArc = useExplorerStore((s) => s.showSunArc);
+  const showHeatmap = useExplorerStore((s) => s.showHeatmap);
+  const showAmenities = useExplorerStore((s) => s.showAmenities);
+  const tourActive = useExplorerStore((s) => s.tourActive);
+  const tourIndex = useExplorerStore((s) => s.tourIndex);
+  const tourPaused = useExplorerStore((s) => s.tourPaused);
   const quality = useExplorerStore((s) => s.quality);
   const walkMode = useExplorerStore((s) => s.walkMode);
   const camCommand = useExplorerStore((s) => s.camCommand);
   const walkJump = useExplorerStore((s) => s.walkJump);
+  const snapshotRequestId = useExplorerStore((s) => s.snapshotRequestId);
+  const focusAmenity = useExplorerStore((s) => s.focusAmenity);
   const selectFloor = useExplorerStore((s) => s.selectFloor);
+  const hoverSelectFloor = useExplorerStore((s) => s.hoverSelectFloor);
   const selectFlat = useExplorerStore((s) => s.selectFlat);
+  const stopTour = useExplorerStore((s) => s.stopTour);
+  const focusOnAmenity = useExplorerStore((s) => s.focusOnAmenity);
+  const showToast = useExplorerStore((s) => s.showToast);
 
   const [hoveredFloor, setHoveredFloor] = useState(0);
 
@@ -117,8 +129,13 @@ export function TowerScene() {
   const lastSkyTexRef = useRef<THREE.CanvasTexture | null>(null);
   const lastCamCmdId = useRef(0);
   const lastWalkJumpId = useRef(0);
+  const lastSnapshotId = useRef(0);
+  const lastAmenityId = useRef(0);
+  const tourElapsedRef = useRef(0);
+  const tourStageRef = useRef(0);
   const pmremTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastHoverCheckRef = useRef(0);
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shadowRefreshFramesRef = useRef(2);
 
   // Build procedural textures, materials, tower, lobby, roof, landscaping, lights
@@ -317,6 +334,8 @@ export function TowerScene() {
         opacity: 0.9,
       })
     );
+    hoverWash.raycast = () => null;
+    hoverEdges.raycast = () => null;
     hoverGroup.add(hoverWash, hoverEdges);
     hoverGroup.position.set(-0.8, 1.5, 0);
 
@@ -721,10 +740,36 @@ export function TowerScene() {
     addBox(envGroup, -13.8, -0.48, -10.8, 26.6, 0.48, 22.1, plazaMat);
     addBox(envGroup, -13.95, -0.42, 11.15, 26.9, 0.44, 0.22, 0x6f665b);
     addBox(envGroup, -40, -0.46, 13, 80, 0.1, 5.4, roadMat);
-    for (let x = -34; x < 35; x += 5)
-      addBox(envGroup, x, -0.35, 15.6, 2.3, 0.02, 0.18, 0xdcccae);
-    for (let i = 0; i < 6; i++)
-      addBox(envGroup, -2.5 + i * 0.72, -0.35, 13.5, 0.42, 0.02, 4.4, 0xd6cbb8);
+    // Instanced road center stripes (1 draw call instead of 14)
+    const stripeGeo = new THREE.BoxGeometry(2.3, 0.02, 0.18);
+    const stripeCount = 14;
+    const stripeInst = new THREE.InstancedMesh(
+      stripeGeo,
+      getMat(0xdcccae),
+      stripeCount
+    );
+    const tmpObj = new THREE.Object3D();
+    for (let i = 0; i < stripeCount; i++) {
+      tmpObj.position.set(-34 + i * 5 + 1.15, -0.34, 15.69);
+      tmpObj.scale.set(1, 1, 1);
+      tmpObj.rotation.set(0, 0, 0);
+      tmpObj.updateMatrix();
+      stripeInst.setMatrixAt(i, tmpObj.matrix);
+    }
+    stripeInst.instanceMatrix.needsUpdate = true;
+    envGroup.add(stripeInst);
+
+    // Instanced crosswalk bars (1 draw call instead of 6)
+    const crossGeo = new THREE.BoxGeometry(0.42, 0.02, 4.4);
+    const crossInst = new THREE.InstancedMesh(crossGeo, getMat(0xd6cbb8), 6);
+    for (let i = 0; i < 6; i++) {
+      tmpObj.position.set(-2.5 + i * 0.72 + 0.21, -0.34, 15.7);
+      tmpObj.scale.set(1, 1, 1);
+      tmpObj.updateMatrix();
+      crossInst.setMatrixAt(i, tmpObj.matrix);
+    }
+    crossInst.instanceMatrix.needsUpdate = true;
+    envGroup.add(crossInst);
     addBox(envGroup, -3.7, -0.42, 8.2, 6.2, 0.32, 4.9, 0x8b8174);
     addBox(envGroup, -3.4, -0.1, 8.2, 5.6, 0.12, 3.8, 0xa89e90);
 
@@ -754,61 +799,8 @@ export function TowerScene() {
     compassPlane.position.set(-0.8, 0.02, 0);
     envGroup.add(compassPlane);
 
-    // Architectural landscaping
-    const sharedLeafGeo = new THREE.IcosahedronGeometry(1, 1);
-    const sharedCypressGeo = new THREE.ConeGeometry(0.85, 4.2, 8);
-    const treePalette = [0x465e39, 0x576d44, 0x3b4f31, 0x62774c];
-    const treeRng = makeRng(404);
-
-    const addBroadTree = (x: number, z: number, scale = 1) => {
-      const grp = new THREE.Group();
-      grp.position.set(x, -0.4, z);
-      const trunkH = (2.3 + treeRng() * 0.5) * scale;
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.11 * scale, 0.22 * scale, trunkH, 7),
-        getMat(0x5a402a)
-      );
-      trunk.position.y = trunkH / 2;
-      trunk.castShadow = trunk.receiveShadow = true;
-      grp.add(trunk);
-
-      const c1 = getMat(treePalette[Math.floor(treeRng() * treePalette.length)]);
-      const c2 = getMat(treePalette[Math.floor(treeRng() * treePalette.length)]);
-      const blobs: [number, number, number, number, number, THREE.Material][] = [
-        [0, trunkH + 0.9 * scale, 0, 1.55, 0.85, c1],
-        [0.85 * scale, trunkH + 0.35 * scale, 0.4 * scale, 1.08, 0.78, c2],
-        [-0.78 * scale, trunkH + 0.42 * scale, -0.45 * scale, 1.15, 0.82, c1],
-        [0.15 * scale, trunkH + 1.85 * scale, -0.15 * scale, 0.96, 0.8, c2],
-      ];
-      blobs.forEach(([px, py, pz, r, sy, m]) => {
-        const leaf = new THREE.Mesh(sharedLeafGeo, m);
-        leaf.position.set(px, py, pz);
-        leaf.scale.set(r * scale, r * sy * scale, r * scale);
-        leaf.castShadow = leaf.receiveShadow = true;
-        grp.add(leaf);
-      });
-      envGroup.add(grp);
-    };
-
-    const addCypress = (x: number, z: number, scale = 1) => {
-      const grp = new THREE.Group();
-      grp.position.set(x, -0.4, z);
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08 * scale, 0.13 * scale, 0.9 * scale, 6),
-        getMat(0x5a402a)
-      );
-      trunk.position.y = 0.45 * scale;
-      trunk.castShadow = true;
-      grp.add(trunk);
-      const foliage = new THREE.Mesh(sharedCypressGeo, getMat(0x364d2d));
-      foliage.position.y = 2.65 * scale;
-      foliage.scale.set(scale, scale, scale);
-      foliage.castShadow = foliage.receiveShadow = true;
-      grp.add(foliage);
-      envGroup.add(grp);
-    };
-
-    [
+    // Instanced architectural landscaping (cuts ~90 tree/pole draw calls down to 7!)
+    const broadTrees: [number, number, number][] = [
       [-19.5, -15, 1.12],
       [-18.5, -5.5, 0.95],
       [-19.5, 3, 1.08],
@@ -824,16 +816,92 @@ export function TowerScene() {
       [-6.5, 21.8, 0.9],
       [4.5, 21.8, 0.96],
       [14.5, 21.0, 1.06],
-    ].forEach(([x, z, s]) => addBroadTree(x, z, s));
-
-    [
+    ];
+    const cypressTrees: [number, number, number][] = [
       [-5.6, 10.6, 0.95],
       [4.4, 10.6, 0.95],
       [-12.2, 10.3, 1.05],
       [11.2, 10.3, 1.05],
       [-12.4, -9.2, 1.0],
       [11.4, -9.2, 1.0],
-    ].forEach(([x, z, s]) => addCypress(x, z, s));
+    ];
+    const treeRng = makeRng(404);
+    const trunkGeo = new THREE.CylinderGeometry(0.11, 0.22, 2.4, 7);
+    const trunkInst = new THREE.InstancedMesh(
+      trunkGeo,
+      getMat(0x5a402a),
+      broadTrees.length
+    );
+    trunkInst.castShadow = trunkInst.receiveShadow = true;
+
+    const leafGeo = new THREE.IcosahedronGeometry(1, 1);
+    const leafMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.92,
+    });
+    const leafInst = new THREE.InstancedMesh(
+      leafGeo,
+      leafMat,
+      broadTrees.length * 4
+    );
+    leafInst.castShadow = leafInst.receiveShadow = true;
+    const treePalette = [0x465e39, 0x576d44, 0x3b4f31, 0x62774c];
+    const tmpCol = new THREE.Color();
+
+    broadTrees.forEach(([x, z, s], idx) => {
+      const trunkH = (2.3 + treeRng() * 0.5) * s;
+      tmpObj.position.set(x, -0.4 + trunkH / 2, z);
+      tmpObj.scale.set(s, trunkH / 2.4, s);
+      tmpObj.rotation.set(0, 0, 0);
+      tmpObj.updateMatrix();
+      trunkInst.setMatrixAt(idx, tmpObj.matrix);
+
+      const blobs: [number, number, number, number, number][] = [
+        [0, trunkH + 0.9 * s, 0, 1.55, 0.85],
+        [0.85 * s, trunkH + 0.35 * s, 0.4 * s, 1.08, 0.78],
+        [-0.78 * s, trunkH + 0.42 * s, -0.45 * s, 1.15, 0.82],
+        [0.15 * s, trunkH + 1.85 * s, -0.15 * s, 0.96, 0.8],
+      ];
+      blobs.forEach(([px, py, pz, r, sy], bIdx) => {
+        const instIdx = idx * 4 + bIdx;
+        tmpObj.position.set(x + px, -0.4 + py, z + pz);
+        tmpObj.scale.set(r * s, r * sy * s, r * s);
+        tmpObj.updateMatrix();
+        leafInst.setMatrixAt(instIdx, tmpObj.matrix);
+        tmpCol.setHex(treePalette[Math.floor(treeRng() * treePalette.length)]);
+        leafInst.setColorAt(instIdx, tmpCol);
+      });
+    });
+    trunkInst.instanceMatrix.needsUpdate = true;
+    leafInst.instanceMatrix.needsUpdate = true;
+    if (leafInst.instanceColor) leafInst.instanceColor.needsUpdate = true;
+    envGroup.add(trunkInst, leafInst);
+
+    const cypressTrunkGeo = new THREE.CylinderGeometry(0.08, 0.13, 0.9, 6);
+    const cypressTrunkInst = new THREE.InstancedMesh(
+      cypressTrunkGeo,
+      getMat(0x5a402a),
+      cypressTrees.length
+    );
+    const cypressGeo = new THREE.ConeGeometry(0.85, 4.2, 8);
+    const cypressInst = new THREE.InstancedMesh(
+      cypressGeo,
+      getMat(0x364d2d),
+      cypressTrees.length
+    );
+    cypressInst.castShadow = cypressInst.receiveShadow = true;
+    cypressTrees.forEach(([x, z, s], idx) => {
+      tmpObj.position.set(x, -0.4 + 0.45 * s, z);
+      tmpObj.scale.set(s, s, s);
+      tmpObj.updateMatrix();
+      cypressTrunkInst.setMatrixAt(idx, tmpObj.matrix);
+      tmpObj.position.set(x, -0.4 + 2.65 * s, z);
+      tmpObj.updateMatrix();
+      cypressInst.setMatrixAt(idx, tmpObj.matrix);
+    });
+    cypressTrunkInst.instanceMatrix.needsUpdate = true;
+    cypressInst.instanceMatrix.needsUpdate = true;
+    envGroup.add(cypressTrunkInst, cypressInst);
 
     // Hedges
     [
@@ -846,17 +914,23 @@ export function TowerScene() {
       addBox(envGroup, hx, -0.02, hz, hw, 0.42, hd, 0x3b4d31);
     });
 
-    // Street lamps & bollards + warm light pools
+    // Instanced street lamps, bollards & glow pools
+    const lampXs = [-14, -4, 6, 16];
+    const poleGeo = new THREE.CylinderGeometry(0.055, 0.085, 4.4, 10);
+    const poleInst = new THREE.InstancedMesh(
+      poleGeo,
+      getMat(0x2b2520),
+      lampXs.length
+    );
+    poleInst.castShadow = true;
     const poolGeo = new THREE.PlaneGeometry(7.2, 7.2);
     const bollardPoolGeo = new THREE.PlaneGeometry(3.2, 3.2);
-    [-14, -4, 6, 16].forEach((x) => {
-      const pole = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.055, 0.085, 4.4, 10),
-        getMat(0x2b2520)
-      );
-      pole.position.set(x, 1.85, 12.2);
-      pole.castShadow = true;
-      envGroup.add(pole);
+    lampXs.forEach((x, idx) => {
+      tmpObj.position.set(x, 1.85, 12.2);
+      tmpObj.scale.set(1, 1, 1);
+      tmpObj.rotation.set(0, 0, 0);
+      tmpObj.updateMatrix();
+      poleInst.setMatrixAt(idx, tmpObj.matrix);
       addBox(envGroup, x - 0.08, 3.98, 12.2, 0.16, 0.08, 0.85, 0x2b2520);
       addBox(envGroup, x - 0.14, 3.92, 12.55, 0.28, 0.06, 0.28, lampBulbMat);
       const pool = new THREE.Mesh(poolGeo, poolGlowMat);
@@ -864,30 +938,43 @@ export function TowerScene() {
       pool.position.set(x, -0.34, 12.65);
       envGroup.add(pool);
     });
-    [
+    poleInst.instanceMatrix.needsUpdate = true;
+    envGroup.add(poleInst);
+
+    const bollards: [number, number][] = [
       [-4.2, 9.2],
       [3.0, 9.2],
       [-4.2, 11.4],
       [3.0, 11.4],
-    ].forEach(([x, z]) => {
-      const b = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.085, 0.095, 0.72, 10),
-        getMat(0x2b2520)
-      );
-      b.position.set(x, 0.36, z);
-      b.castShadow = true;
-      envGroup.add(b);
-      const lens = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.08, 0.12, 10),
-        lampBulbMat
-      );
-      lens.position.set(x, 0.64, z);
-      envGroup.add(lens);
+    ];
+    const bolBodyGeo = new THREE.CylinderGeometry(0.085, 0.095, 0.72, 10);
+    const bolLensGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.12, 10);
+    const bolBodyInst = new THREE.InstancedMesh(
+      bolBodyGeo,
+      getMat(0x2b2520),
+      bollards.length
+    );
+    const bolLensInst = new THREE.InstancedMesh(
+      bolLensGeo,
+      lampBulbMat,
+      bollards.length
+    );
+    bolBodyInst.castShadow = true;
+    bollards.forEach(([x, z], idx) => {
+      tmpObj.position.set(x, 0.36, z);
+      tmpObj.updateMatrix();
+      bolBodyInst.setMatrixAt(idx, tmpObj.matrix);
+      tmpObj.position.set(x, 0.64, z);
+      tmpObj.updateMatrix();
+      bolLensInst.setMatrixAt(idx, tmpObj.matrix);
       const pool = new THREE.Mesh(bollardPoolGeo, poolGlowMat);
       pool.rotation.x = -Math.PI / 2;
       pool.position.set(x, 0.03, z);
       envGroup.add(pool);
     });
+    bolBodyInst.instanceMatrix.needsUpdate = true;
+    bolLensInst.instanceMatrix.needsUpdate = true;
+    envGroup.add(bolBodyInst, bolLensInst);
 
     // Cars
     [
@@ -958,6 +1045,52 @@ export function TowerScene() {
     lobbyGlow.position.set(-0.6, 2.1, 8.4);
     envGroup.add(lobbyGlow);
     plazaLights.push(lobbyGlow);
+
+    // Exterior availability heatmap overlays (toggleable on whole building view)
+    const heatmapGroup = new THREE.Group();
+    heatmapGroup.visible = false;
+    const hmMats: Record<string, THREE.MeshBasicMaterial> = {
+      available: new THREE.MeshBasicMaterial({
+        color: 0x68c08a,
+        transparent: true,
+        opacity: 0.48,
+        depthWrite: false,
+      }),
+      reserved: new THREE.MeshBasicMaterial({
+        color: 0xe2ad58,
+        transparent: true,
+        opacity: 0.48,
+        depthWrite: false,
+      }),
+      sold: new THREE.MeshBasicMaterial({
+        color: 0x6b7280,
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false,
+      }),
+    };
+    for (let f = 1; f <= TOTAL_FLOORS; f++) {
+      const fy = (f - 1) * FLOOR_HEIGHT + 1.38;
+      UNITS.forEach((u) => {
+        const info = getUnitInfo(f, u.id);
+        const hm = hmMats[info.status];
+        const band = new THREE.Mesh(
+          new THREE.BoxGeometry(info.T.w - 0.18, 2.52, 0.08),
+          hm
+        );
+        band.position.set((u.sx * info.T.w) / 2, fy, u.sz * 7.36);
+        band.raycast = () => null;
+        heatmapGroup.add(band);
+        const sideBand = new THREE.Mesh(
+          new THREE.BoxGeometry(0.08, 2.52, 5.85),
+          hm
+        );
+        sideBand.position.set(u.sx < 0 ? -9.72 : 8.08, fy, u.sz * 3.0);
+        sideBand.raycast = () => null;
+        heatmapGroup.add(sideBand);
+      });
+    }
+    tower.add(heatmapGroup);
 
     // Floors 1..7
     const floors: FloorBundle[] = [];
@@ -1171,11 +1304,23 @@ export function TowerScene() {
       hoverGroup,
       sunArcGroup,
       sunOrb,
+      heatmapGroup,
       dispose: () => {
         tex.dispose();
         pmrem.dispose();
         windowVariants.forEach((m) => m.dispose());
         signFaceMat.dispose();
+        Object.values(hmMats).forEach((m) => m.dispose());
+        stripeGeo.dispose();
+        crossGeo.dispose();
+        trunkGeo.dispose();
+        leafGeo.dispose();
+        leafMat.dispose();
+        cypressTrunkGeo.dispose();
+        cypressGeo.dispose();
+        poleGeo.dispose();
+        bolBodyGeo.dispose();
+        bolLensGeo.dispose();
         boxGeoCache.forEach((g) => g.dispose());
         cylGeoCache.forEach((g) => g.dispose());
         icoGeoCache.forEach((g) => g.dispose());
@@ -1194,6 +1339,7 @@ export function TowerScene() {
       ctlRef.current.update();
     }
     return () => {
+      if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
       if (pmremTimerRef.current) clearTimeout(pmremTimerRef.current);
       if (envRTRef.current) envRTRef.current.dispose();
       if (lastSkyTexRef.current) lastSkyTexRef.current.dispose();
@@ -1344,10 +1490,118 @@ export function TowerScene() {
     );
   }, [gl, scene, sceneBundle, sunHour]);
 
-  // Toggle 3D Sun-Path arc visibility & graphics quality
+  // Toggle 3D Sun-Path arc, Exterior Heatmap & graphics quality
   useEffect(() => {
     sceneBundle.sunArcGroup.visible = showSunArc && !flat;
   }, [flat, sceneBundle, showSunArc]);
+
+  useEffect(() => {
+    sceneBundle.heatmapGroup.visible = showHeatmap && floor === 0 && !flat;
+  }, [flat, floor, sceneBundle, showHeatmap]);
+
+  // Watermarked PNG snapshot export
+  useEffect(() => {
+    if (!snapshotRequestId || snapshotRequestId === lastSnapshotId.current) return;
+    lastSnapshotId.current = snapshotRequestId;
+    gl.render(scene, camera);
+    const srcCanvas = gl.domElement;
+    const out = document.createElement('canvas');
+    out.width = srcCanvas.width;
+    out.height = srcCanvas.height;
+    const ctx = out.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(srcCanvas, 0, 0);
+
+    // Subtle VRCONSTRUCTS architectural corner watermark
+    const pad = Math.round(out.width * 0.025);
+    const h = Math.max(42, Math.round(out.height * 0.068));
+    ctx.fillStyle = 'rgba(23, 20, 18, 0.78)';
+    ctx.fillRect(pad, out.height - h - pad, Math.min(out.width - pad * 2, 410), h);
+    ctx.strokeStyle = 'rgba(201, 174, 134, 0.65)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(pad, out.height - h - pad, Math.min(out.width - pad * 2, 410), h);
+    ctx.fillStyle = '#e4cfa9';
+    ctx.font = `600 ${Math.round(h * 0.34)}px sans-serif`;
+    ctx.fillText('VRCONSTRUCTS', pad + 16, out.height - pad - h * 0.52);
+    ctx.fillStyle = '#f4f1ec';
+    ctx.font = `400 ${Math.round(h * 0.25)}px sans-serif`;
+    const subtitle =
+      floor && flat
+        ? `Skyline Residences · Flat ${getUnitInfo(floor, flat).flatNo} (Demo)`
+        : floor
+          ? `Skyline Residences · Floor ${floor} (Demo)`
+          : 'Skyline Residences · 3D Demo Project';
+    ctx.fillText(subtitle, pad + 16, out.height - pad - h * 0.2);
+
+    const link = document.createElement('a');
+    link.download = `vrconstructs-skyline-${floor || 'tower'}${flat ? '-' + flat : ''}.png`;
+    link.href = out.toDataURL('image/png');
+    link.click();
+    showToast('Snapshot saved as PNG');
+  }, [camera, flat, floor, gl, scene, showToast, snapshotRequestId]);
+
+  // Focus camera on selected amenity hotspot
+  useEffect(() => {
+    if (!focusAmenity || focusAmenity.id === lastAmenityId.current) return;
+    lastAmenityId.current = focusAmenity.id;
+    const ctl = ctlRef.current;
+    if (!ctl) return;
+    let posTo = HERO_POS.clone();
+    let targetTo = HERO_TARGET.clone();
+    if (focusAmenity.key === 'lobby') {
+      targetTo = new THREE.Vector3(-0.6, 1.8, 7.6);
+      posTo = new THREE.Vector3(6.5, 4.8, 22);
+    } else if (focusAmenity.key === 'pergola') {
+      targetTo = new THREE.Vector3(5.2, 22.0, 4.0);
+      posTo = new THREE.Vector3(16.5, 29.5, 16.0);
+    } else if (focusAmenity.key === 'solar') {
+      targetTo = new THREE.Vector3(-6.2, 21.8, -2.5);
+      posTo = new THREE.Vector3(-18.0, 32.0, 12.0);
+    }
+    camAnimRef.current = {
+      posFrom: camera.position.clone(),
+      targetFrom: ctl.target.clone(),
+      posTo,
+      targetTo,
+      t: 0,
+      duration: 0.78,
+    };
+  }, [camera, focusAmenity]);
+
+  // Drive floor, flat, sun mood, and camera from active guided tour stop
+  useEffect(() => {
+    if (!tourActive) return;
+    const stop = TOUR_STOPS[tourIndex];
+    if (!stop) return;
+    const ctl = ctlRef.current;
+
+    useExplorerStore.setState({
+      floor: stop.floor,
+      flat: stop.flat,
+      ...(stop.sunHour !== undefined ? { sunHour: stop.sunHour } : {}),
+    });
+
+    if (ctl) {
+      if (stop.mode === 'balcony') ctl.minDistance = 4;
+      else if (stop.flat) ctl.minDistance = 9.5;
+      else if (stop.floor) ctl.minDistance = 14.5;
+      else ctl.minDistance = 19;
+
+      if (stop.mode === 'orbit') {
+        tourElapsedRef.current = 0;
+        camAnimRef.current = null;
+      } else {
+        camAnimRef.current = {
+          posFrom: camera.position.clone(),
+          targetFrom: ctl.target.clone(),
+          posTo: new THREE.Vector3(...stop.camPos),
+          targetTo: new THREE.Vector3(...stop.camTarget),
+          t: 0,
+          duration: 1.05,
+        };
+      }
+    }
+  }, [camera, tourActive, tourIndex]);
 
   useEffect(() => {
     sceneBundle.sun.castShadow = quality === 'high';
@@ -1617,12 +1871,15 @@ export function TowerScene() {
     };
   }, [gl]);
 
-  // Cancel animation on ANY user orbit/zoom interaction
+  // Cancel animation & guided tour on ANY user orbit/zoom interaction
   useEffect(() => {
     const ctl = ctlRef.current;
     if (!ctl) return;
     const onStart = () => {
       camAnimRef.current = null;
+      if (useExplorerStore.getState().tourActive) {
+        useExplorerStore.getState().stopTour();
+      }
     };
     ctl.addEventListener('start', onStart);
     return () => ctl.removeEventListener('start', onStart);
@@ -1632,6 +1889,22 @@ export function TowerScene() {
   useFrame((_, rawDelta) => {
     const dt = Math.min(0.05, rawDelta);
     const easeF = 1 - Math.exp(-8.5 * dt);
+
+    // Subtle ambient orbit during the opening chapter of the Guided Tour
+    if (tourActive && !tourPaused && tourIndex === 0) {
+      tourElapsedRef.current += dt;
+      const ctl = ctlRef.current;
+      if (ctl) {
+        const ang = 0.58 + tourElapsedRef.current * 0.14;
+        camera.position.set(
+          Math.sin(ang) * 52,
+          24 - Math.min(3.5, tourElapsedRef.current * 0.35),
+          Math.cos(ang) * 52
+        );
+        ctl.target.lerp(HERO_TARGET, 0.08);
+        ctl.update();
+      }
+    }
 
     let anyFloorMoved = false;
     sceneBundle.floors.forEach((o) => {
@@ -1782,31 +2055,54 @@ export function TowerScene() {
       <primitive
         object={sceneBundle.tower}
         onPointerMove={(e: { stopPropagation: () => void; object: THREE.Object3D; pointerType?: string; buttons?: number }) => {
-          if (walkMode) return;
+          if (walkMode || tourActive) return;
           if (e.pointerType === 'touch') return;
           if (e.buttons && e.buttons !== 0) return; // skip raycast work while orbiting/dragging
           const now = performance.now();
-          if (now - lastHoverCheckRef.current < 60) return;
+          if (now - lastHoverCheckRef.current < 45) return;
           lastHoverCheckRef.current = now;
           e.stopPropagation();
           const h = findHit(e.object);
           if (h && !h.id && h.f) {
-            if (hoveredFloor !== h.f) setHoveredFloor(h.f);
+            const targetFloor = h.f;
+            if (hoveredFloor !== targetFloor) {
+              setHoveredFloor(targetFloor);
+              if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+              hoverTimerRef.current = setTimeout(() => {
+                hoverSelectFloor(targetFloor);
+              }, 150);
+            }
             gl.domElement.style.cursor = 'pointer';
           } else if (h?.id) {
+            if (hoverTimerRef.current) {
+              clearTimeout(hoverTimerRef.current);
+              hoverTimerRef.current = null;
+            }
             if (hoveredFloor !== 0) setHoveredFloor(0);
             gl.domElement.style.cursor = 'pointer';
           } else {
+            if (hoverTimerRef.current) {
+              clearTimeout(hoverTimerRef.current);
+              hoverTimerRef.current = null;
+            }
             if (hoveredFloor !== 0) setHoveredFloor(0);
             gl.domElement.style.cursor = 'grab';
           }
         }}
         onPointerOut={() => {
+          if (hoverTimerRef.current) {
+            clearTimeout(hoverTimerRef.current);
+            hoverTimerRef.current = null;
+          }
           setHoveredFloor(0);
           gl.domElement.style.cursor = 'grab';
         }}
         onClick={(e: { stopPropagation: () => void; object: THREE.Object3D; clientX: number; clientY: number }) => {
           if (walkMode) return;
+          if (hoverTimerRef.current) {
+            clearTimeout(hoverTimerRef.current);
+            hoverTimerRef.current = null;
+          }
           e.stopPropagation();
           const down = pointerDownRef.current;
           if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 7) {
@@ -1849,6 +2145,30 @@ export function TowerScene() {
           </div>
         </Html>
       ))}
+
+      {/* Toggleable Amenity Hotspot Pins (whole building view) */}
+      {showAmenities && !floor && !flat && !walkMode && (
+        <>
+          {(
+            [
+              { key: 'lobby', pos: [-0.6, 3.6, 9.2], label: 'Grand Lobby' },
+              { key: 'pergola', pos: [5.2, 24.4, 4.0], label: 'Rooftop Pergola' },
+              { key: 'solar', pos: [-6.2, 22.8, -2.5], label: 'Solar Array' },
+            ] as const
+          ).map((pin) => (
+            <Html key={pin.key} position={pin.pos} center zIndexRange={[12, 0]}>
+              <button
+                type="button"
+                onClick={() => focusOnAmenity(pin.key)}
+                className="flex items-center gap-1.5 whitespace-nowrap border border-[#c9ae86]/70 bg-[#171412]/90 px-2.5 py-1 text-[10.5px] font-semibold tracking-[0.04em] text-[#dfd0b4] shadow-lg backdrop-blur-md transition-colors hover:bg-[#c9ae86] hover:text-[#171412]"
+              >
+                <span className="h-1.5 w-1.5 bg-[#c9ae86]" />
+                {pin.label}
+              </button>
+            </Html>
+          ))}
+        </>
+      )}
     </>
   );
 }

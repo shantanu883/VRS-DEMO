@@ -33,10 +33,10 @@ export function BlueprintModal() {
       onClick={() => setOpen(false)}
     >
       <div
-        className="w-full max-w-[740px] max-h-[90dvh] overflow-auto rounded-2xl border border-[#d4af6a]/35 bg-[#1b1713] p-5 sm:p-6 shadow-[0_28px_72px_rgba(0,0,0,0.62)]"
+        className="w-full max-w-[740px] max-h-[90dvh] overflow-auto border border-[#c9ae86]/35 bg-[#1b1713] p-5 sm:p-6 shadow-[0_28px_72px_rgba(0,0,0,0.62)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-start justify-between gap-3 border-b border-[#d4af6a]/15 pb-3">
+        <div className="mb-4 flex items-start justify-between gap-3 border-b border-[#c9ae86]/15 pb-3">
           <div>
             <h3 className="font-serif text-[26px] font-semibold leading-tight text-[#fbf7f0]">
               Flat {info.flatNo} ({info.id}) · {T.name} Blueprint
@@ -53,7 +53,7 @@ export function BlueprintModal() {
                   showToast('Allow pop-ups to open the printable unit sheet');
                 }
               }}
-              className="btn-gold inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs"
+              className="btn-gold inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
             >
               <Printer className="h-3.5 w-3.5" />
               Unit Sheet / PDF
@@ -61,7 +61,7 @@ export function BlueprintModal() {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#d4af6a]/20 px-3 py-1.5 text-xs font-semibold text-[#f4eee4] hover:border-[#d4af6a]/50 hover:bg-[#d4af6a]/10"
+              className="inline-flex items-center gap-1 border border-[#c9ae86]/20 px-3 py-1.5 text-xs font-semibold text-[#f4eee4] hover:border-[#c9ae86]/50 hover:bg-[#c9ae86]/10"
             >
               <X className="h-3.5 w-3.5" />
               Close
@@ -69,7 +69,7 @@ export function BlueprintModal() {
           </div>
         </div>
 
-        <div className="flex items-center justify-center overflow-auto rounded-xl border border-[#d4af6a]/15 bg-[#14110e] p-3">
+        <div className="flex items-center justify-center overflow-auto border border-[#c9ae86]/15 bg-[#14110e] p-3">
           <svg
             viewBox={`0 0 ${W} ${H}`}
             width={W}
@@ -95,7 +95,7 @@ export function BlueprintModal() {
                     width={pw}
                     height={ph}
                     fill={fill}
-                    stroke="#d4af6a"
+                    stroke="#c9ae86"
                     strokeWidth="2.5"
                   />
                   <text
@@ -127,7 +127,7 @@ export function BlueprintModal() {
               width={T.w * scale}
               height={1.3 * scale}
               fill="rgba(212,175,106,0.1)"
-              stroke="#d4af6a"
+              stroke="#c9ae86"
               strokeWidth="2"
               strokeDasharray="6 4"
             />
@@ -137,7 +137,7 @@ export function BlueprintModal() {
               textAnchor="middle"
               fontSize="11.5"
               fontWeight="700"
-              fill="#e3c386"
+              fill="#dfd0b4"
             >
               Balcony · {T.w} × 1.3 m
             </text>
@@ -149,17 +149,17 @@ export function BlueprintModal() {
                 y1="14"
                 x2="0"
                 y2="-10"
-                stroke="#e3c386"
+                stroke="#dfd0b4"
                 strokeWidth="2.2"
               />
-              <polygon points="0,-16 -5,-6 5,-6" fill="#e3c386" />
+              <polygon points="0,-16 -5,-6 5,-6" fill="#dfd0b4" />
               <text
                 x="0"
                 y="26"
                 textAnchor="middle"
                 fontSize="10"
                 fontWeight="800"
-                fill="#e3c386"
+                fill="#dfd0b4"
               >
                 N
               </text>
