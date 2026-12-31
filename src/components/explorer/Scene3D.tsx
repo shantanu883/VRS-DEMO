@@ -89,26 +89,8 @@ export function Scene3D() {
         </Canvas>
       </SceneErrorBoundary>
 
-      {/* Tour active pill */}
-      {tourActive && (
-        <div className="pointer-events-auto absolute top-[calc(14px+env(safe-area-inset-top,0px))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 border border-[#c9ae86]/50 bg-[#171412]/90 px-4 py-2 text-xs text-[#dfd0b4] shadow-lg backdrop-blur-md">
-          <span className="inline-flex items-center gap-2 uppercase tracking-[0.12em]">
-            <span className="h-2 w-2 animate-pulse bg-[#c9ae86]" />
-            Guided Tour
-          </span>
-          <button
-            type="button"
-            onClick={stopTour}
-            className="inline-flex items-center gap-1 border border-[#f4f1ec]/20 px-2 py-0.5 text-[11px] font-medium text-[#f4f1ec] hover:border-[#c9ae86] hover:text-[#dfd0b4]"
-          >
-            <Square className="h-2.5 w-2.5 fill-current" />
-            Stop
-          </button>
-        </div>
-      )}
-
-      {/* Floating on-canvas quick controls + floor/flat stepper */}
-      {!walkMode && (
+      {/* Floating on-canvas quick controls + floor/flat stepper (hidden during TourHud) */}
+      {!walkMode && !tourActive && (
         <div
           className={`pointer-events-none absolute right-3 z-20 flex flex-col items-end gap-2 transition-all duration-200 sm:right-4 sm:bottom-4 ${
             sheetOpen

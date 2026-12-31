@@ -42,6 +42,9 @@ interface ExplorerState {
   showHeatmap: boolean;
   showAmenities: boolean;
   tourActive: boolean;
+  tourIndex: number;
+  tourPaused: boolean;
+  tourVoiceEnabled: boolean;
   quality: QualityMode;
   activeTab: SidebarTab;
   walkMode: boolean;
@@ -64,6 +67,7 @@ interface ExplorerState {
 
   // Actions
   selectFloor: (f: number) => void;
+  hoverSelectFloor: (f: number) => void;
   selectFlat: (f: number, id: UnitId) => void;
   showWholeBuilding: () => void;
   setFilterMode: (m: FilterMode) => void;
@@ -76,6 +80,11 @@ interface ExplorerState {
   setShowAmenities: (show: boolean) => void;
   startTour: () => void;
   stopTour: () => void;
+  setTourIndex: (idx: number) => void;
+  nextTourStop: () => void;
+  prevTourStop: () => void;
+  toggleTourPaused: () => void;
+  toggleTourVoice: () => void;
   requestSnapshot: () => void;
   focusOnAmenity: (key: 'lobby' | 'pergola' | 'solar') => void;
   stepFloor: (delta: 1 | -1) => void;
@@ -122,6 +131,9 @@ export const useExplorerStore = create<ExplorerState>()(
       showHeatmap: false,
       showAmenities: false,
       tourActive: false,
+      tourIndex: 0,
+      tourPaused: false,
+      tourVoiceEnabled: true,
       quality: 'high',
       activeTab: 'explore',
       walkMode: false,
@@ -150,6 +162,15 @@ export const useExplorerStore = create<ExplorerState>()(
           tourActive: false,
           camCommand: { id: cmdSeq++, kind: 'floor' },
         }),
+
+      // Selects a floor on hover without hijacking or zooming the camera
+      hoverSelectFloor: (f) => {
+        const s = get();
+        if (s.walkMode || s.tourActive || s.flat !== null || s.floor === f) {
+          return;
+        }
+        set({ floor: f, flat: null });
+      },
 
       selectFlat: (f, id) =>
         set({
@@ -180,12 +201,28 @@ export const useExplorerStore = create<ExplorerState>()(
       startTour: () =>
         set({
           tourActive: true,
+          tourIndex: 0,
+          tourPaused: false,
           walkMode: false,
           sheetOpen: false,
           floor: 0,
           flat: null,
         }),
-      stopTour: () => set({ tourActive: false }),
+      stopTour: () => set({ tourActive: false, tourPaused: false }),
+      setTourIndex: (tourIndex) => set({ tourIndex, tourPaused: false }),
+      nextTourStop: () =>
+        set((s) => ({
+          tourIndex: Math.min(4, s.tourIndex + 1),
+          tourPaused: false,
+        })),
+      prevTourStop: () =>
+        set((s) => ({
+          tourIndex: Math.max(0, s.tourIndex - 1),
+          tourPaused: false,
+        })),
+      toggleTourPaused: () => set((s) => ({ tourPaused: !s.tourPaused })),
+      toggleTourVoice: () =>
+        set((s) => ({ tourVoiceEnabled: !s.tourVoiceEnabled })),
       requestSnapshot: () =>
         set((s) => ({ snapshotRequestId: s.snapshotRequestId + 1 })),
       focusOnAmenity: (key) =>

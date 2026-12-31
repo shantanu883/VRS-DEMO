@@ -16,6 +16,7 @@ import {
   type UnitId,
 } from '@/data/skyline';
 import { buildProceduralTextures, createCanvasTexture } from '@/lib/textures';
+import { TOUR_STOPS } from '@/data/tour';
 import {
   useExplorerStore,
   type FlooringOption,
@@ -101,6 +102,8 @@ export function TowerScene() {
   const showHeatmap = useExplorerStore((s) => s.showHeatmap);
   const showAmenities = useExplorerStore((s) => s.showAmenities);
   const tourActive = useExplorerStore((s) => s.tourActive);
+  const tourIndex = useExplorerStore((s) => s.tourIndex);
+  const tourPaused = useExplorerStore((s) => s.tourPaused);
   const quality = useExplorerStore((s) => s.quality);
   const walkMode = useExplorerStore((s) => s.walkMode);
   const camCommand = useExplorerStore((s) => s.camCommand);
@@ -108,6 +111,7 @@ export function TowerScene() {
   const snapshotRequestId = useExplorerStore((s) => s.snapshotRequestId);
   const focusAmenity = useExplorerStore((s) => s.focusAmenity);
   const selectFloor = useExplorerStore((s) => s.selectFloor);
+  const hoverSelectFloor = useExplorerStore((s) => s.hoverSelectFloor);
   const selectFlat = useExplorerStore((s) => s.selectFlat);
   const stopTour = useExplorerStore((s) => s.stopTour);
   const focusOnAmenity = useExplorerStore((s) => s.focusOnAmenity);
@@ -131,6 +135,7 @@ export function TowerScene() {
   const tourStageRef = useRef(0);
   const pmremTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastHoverCheckRef = useRef(0);
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shadowRefreshFramesRef = useRef(2);
 
   // Build procedural textures, materials, tower, lobby, roof, landscaping, lights
@@ -329,6 +334,8 @@ export function TowerScene() {
         opacity: 0.9,
       })
     );
+    hoverWash.raycast = () => null;
+    hoverEdges.raycast = () => null;
     hoverGroup.add(hoverWash, hoverEdges);
     hoverGroup.position.set(-0.8, 1.5, 0);
 
@@ -1072,12 +1079,14 @@ export function TowerScene() {
           hm
         );
         band.position.set((u.sx * info.T.w) / 2, fy, u.sz * 7.36);
+        band.raycast = () => null;
         heatmapGroup.add(band);
         const sideBand = new THREE.Mesh(
           new THREE.BoxGeometry(0.08, 2.52, 5.85),
           hm
         );
         sideBand.position.set(u.sx < 0 ? -9.72 : 8.08, fy, u.sz * 3.0);
+        sideBand.raycast = () => null;
         heatmapGroup.add(sideBand);
       });
     }
@@ -1330,6 +1339,7 @@ export function TowerScene() {
       ctlRef.current.update();
     }
     return () => {
+      if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
       if (pmremTimerRef.current) clearTimeout(pmremTimerRef.current);
       if (envRTRef.current) envRTRef.current.dispose();
       if (lastSkyTexRef.current) lastSkyTexRef.current.dispose();
@@ -1558,13 +1568,40 @@ export function TowerScene() {
     };
   }, [camera, focusAmenity]);
 
-  // Reset guided tour timer whenever started
+  // Drive floor, flat, sun mood, and camera from active guided tour stop
   useEffect(() => {
-    if (tourActive) {
-      tourElapsedRef.current = 0;
-      tourStageRef.current = 0;
+    if (!tourActive) return;
+    const stop = TOUR_STOPS[tourIndex];
+    if (!stop) return;
+    const ctl = ctlRef.current;
+
+    useExplorerStore.setState({
+      floor: stop.floor,
+      flat: stop.flat,
+      ...(stop.sunHour !== undefined ? { sunHour: stop.sunHour } : {}),
+    });
+
+    if (ctl) {
+      if (stop.mode === 'balcony') ctl.minDistance = 4;
+      else if (stop.flat) ctl.minDistance = 9.5;
+      else if (stop.floor) ctl.minDistance = 14.5;
+      else ctl.minDistance = 19;
+
+      if (stop.mode === 'orbit') {
+        tourElapsedRef.current = 0;
+        camAnimRef.current = null;
+      } else {
+        camAnimRef.current = {
+          posFrom: camera.position.clone(),
+          targetFrom: ctl.target.clone(),
+          posTo: new THREE.Vector3(...stop.camPos),
+          targetTo: new THREE.Vector3(...stop.camTarget),
+          t: 0,
+          duration: 1.05,
+        };
+      }
     }
-  }, [tourActive]);
+  }, [camera, tourActive, tourIndex]);
 
   useEffect(() => {
     sceneBundle.sun.castShadow = quality === 'high';
@@ -1853,75 +1890,19 @@ export function TowerScene() {
     const dt = Math.min(0.05, rawDelta);
     const easeF = 1 - Math.exp(-8.5 * dt);
 
-    // Guided Cinematic Tour timeline
-    if (tourActive) {
+    // Subtle ambient orbit during the opening chapter of the Guided Tour
+    if (tourActive && !tourPaused && tourIndex === 0) {
       tourElapsedRef.current += dt;
-      const t = tourElapsedRef.current;
       const ctl = ctlRef.current;
-      if (t < 3.4 && ctl) {
-        const ang = (t / 3.4) * 0.75 + 0.58;
+      if (ctl) {
+        const ang = 0.58 + tourElapsedRef.current * 0.14;
         camera.position.set(
           Math.sin(ang) * 52,
-          24 - (t / 3.4) * 4,
+          24 - Math.min(3.5, tourElapsedRef.current * 0.35),
           Math.cos(ang) * 52
         );
         ctl.target.lerp(HERO_TARGET, 0.08);
         ctl.update();
-      } else if (t >= 3.4 && tourStageRef.current === 0) {
-        tourStageRef.current = 1;
-        useExplorerStore.setState({ floor: 4, flat: null });
-        if (ctl) {
-          camAnimRef.current = {
-            posFrom: camera.position.clone(),
-            targetFrom: ctl.target.clone(),
-            posTo: new THREE.Vector3(10, 32, 22),
-            targetTo: new THREE.Vector3(-0.8, 9.5, 0),
-            t: 0,
-            duration: 1.0,
-          };
-        }
-      } else if (t >= 6.4 && tourStageRef.current === 1) {
-        tourStageRef.current = 2;
-        useExplorerStore.setState({ floor: 4, flat: 'A' });
-        if (ctl) {
-          camAnimRef.current = {
-            posFrom: camera.position.clone(),
-            targetFrom: ctl.target.clone(),
-            posTo: new THREE.Vector3(-10, 26, 15.5),
-            targetTo: new THREE.Vector3(-4.8, 9.3, 3.5),
-            t: 0,
-            duration: 1.0,
-          };
-        }
-      } else if (t >= 9.6 && tourStageRef.current === 2) {
-        tourStageRef.current = 3;
-        if (ctl) {
-          ctl.minDistance = 4;
-          camAnimRef.current = {
-            posFrom: camera.position.clone(),
-            targetFrom: ctl.target.clone(),
-            posTo: new THREE.Vector3(-4.8, 10.6, 6.8),
-            targetTo: new THREE.Vector3(-4.8, 10.4, 24),
-            t: 0,
-            duration: 1.1,
-          };
-        }
-      } else if (t >= 12.8 && tourStageRef.current === 3) {
-        tourStageRef.current = 4;
-        stopTour();
-        useExplorerStore.setState({ floor: 0, flat: null });
-        if (ctl) {
-          ctl.minDistance = 19;
-          camAnimRef.current = {
-            posFrom: camera.position.clone(),
-            targetFrom: ctl.target.clone(),
-            posTo: HERO_POS.clone(),
-            targetTo: HERO_TARGET.clone(),
-            t: 0,
-            duration: 1.0,
-          };
-        }
-        showToast('Tour finished — click any floor to explore');
       }
     }
 
@@ -2074,31 +2055,54 @@ export function TowerScene() {
       <primitive
         object={sceneBundle.tower}
         onPointerMove={(e: { stopPropagation: () => void; object: THREE.Object3D; pointerType?: string; buttons?: number }) => {
-          if (walkMode) return;
+          if (walkMode || tourActive) return;
           if (e.pointerType === 'touch') return;
           if (e.buttons && e.buttons !== 0) return; // skip raycast work while orbiting/dragging
           const now = performance.now();
-          if (now - lastHoverCheckRef.current < 60) return;
+          if (now - lastHoverCheckRef.current < 45) return;
           lastHoverCheckRef.current = now;
           e.stopPropagation();
           const h = findHit(e.object);
           if (h && !h.id && h.f) {
-            if (hoveredFloor !== h.f) setHoveredFloor(h.f);
+            const targetFloor = h.f;
+            if (hoveredFloor !== targetFloor) {
+              setHoveredFloor(targetFloor);
+              if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+              hoverTimerRef.current = setTimeout(() => {
+                hoverSelectFloor(targetFloor);
+              }, 150);
+            }
             gl.domElement.style.cursor = 'pointer';
           } else if (h?.id) {
+            if (hoverTimerRef.current) {
+              clearTimeout(hoverTimerRef.current);
+              hoverTimerRef.current = null;
+            }
             if (hoveredFloor !== 0) setHoveredFloor(0);
             gl.domElement.style.cursor = 'pointer';
           } else {
+            if (hoverTimerRef.current) {
+              clearTimeout(hoverTimerRef.current);
+              hoverTimerRef.current = null;
+            }
             if (hoveredFloor !== 0) setHoveredFloor(0);
             gl.domElement.style.cursor = 'grab';
           }
         }}
         onPointerOut={() => {
+          if (hoverTimerRef.current) {
+            clearTimeout(hoverTimerRef.current);
+            hoverTimerRef.current = null;
+          }
           setHoveredFloor(0);
           gl.domElement.style.cursor = 'grab';
         }}
         onClick={(e: { stopPropagation: () => void; object: THREE.Object3D; clientX: number; clientY: number }) => {
           if (walkMode) return;
+          if (hoverTimerRef.current) {
+            clearTimeout(hoverTimerRef.current);
+            hoverTimerRef.current = null;
+          }
           e.stopPropagation();
           const down = pointerDownRef.current;
           if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 7) {

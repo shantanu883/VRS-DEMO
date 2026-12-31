@@ -33,7 +33,7 @@ export function WalkHud() {
   });
 
   const padBtn =
-    'flex h-10 w-10 touch-none select-none items-center justify-center rounded-xl border border-[#d4af6a]/30 bg-[#1b1713]/90 text-[#f4eee4] active:bg-[#d4af6a]/25 active:text-[#e3c386]';
+    'flex h-10 w-10 touch-none select-none items-center justify-center border border-[#c9ae86]/30 bg-[#1b1713]/90 text-[#f4eee4] active:bg-[#c9ae86]/25 active:text-[#dfd0b4]';
 
   return (
     <>
@@ -59,13 +59,13 @@ export function WalkHud() {
       </div>
 
       {/* Room jumps & exit */}
-      <div className="fixed bottom-[calc(16px+env(safe-area-inset-bottom,0px))] left-1/2 z-30 flex max-w-[calc(100%-24px)] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-[#d4af6a]/35 bg-[#14110e]/92 px-3 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.5)] backdrop-blur-md">
+      <div className="fixed bottom-[calc(16px+env(safe-area-inset-bottom,0px))] left-1/2 z-30 flex max-w-[calc(100%-24px)] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 border border-[#c9ae86]/35 bg-[#14110e]/92 px-3 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.5)] backdrop-blur-md">
         {ROOMS.map((r) => (
           <button
             key={r.id}
             type="button"
             onClick={() => jumpToRoom(r.id)}
-            className="rounded-lg border border-[#d4af6a]/20 bg-[#f8f2e8]/[0.03] px-3 py-1.5 text-xs font-semibold text-[#f4eee4] hover:border-[#d4af6a]/50 hover:bg-[#d4af6a]/15"
+            className="border border-[#c9ae86]/20 bg-[#f8f2e8]/[0.03] px-3 py-1.5 text-xs font-semibold text-[#f4eee4] hover:border-[#c9ae86]/50 hover:bg-[#c9ae86]/15"
           >
             {r.label}
           </button>
@@ -73,7 +73,7 @@ export function WalkHud() {
         <button
           type="button"
           onClick={exitWalk}
-          className="btn-gold rounded-lg px-3.5 py-1.5 text-xs"
+          className="btn-gold px-3.5 py-1.5 text-xs"
         >
           Exit walk
         </button>

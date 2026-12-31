@@ -38,7 +38,7 @@ export function EnquireModal() {
       : 'General enquiry';
   const summaryLabel = unit
     ? `${unit.T.name} · ${unit.T.area} · ${fmtINR(unit.totalRupees)} (demo)`
-    : `${PROJECT_NAME} — VRconstructS Demo Project`;
+    : `${PROJECT_NAME} — VRCONSTRUCTS Demo Project`;
 
   const resetAndClose = () => {
     setError(null);
@@ -95,10 +95,10 @@ export function EnquireModal() {
       onClick={resetAndClose}
     >
       <div
-        className="w-full max-w-[520px] max-h-[90dvh] overflow-auto rounded-2xl border border-[#d4af6a]/35 bg-[#1b1713] p-5 sm:p-6 shadow-[0_28px_72px_rgba(0,0,0,0.62)]"
+        className="w-full max-w-[520px] max-h-[90dvh] overflow-auto border border-[#c9ae86]/35 bg-[#1b1713] p-5 sm:p-6 shadow-[0_28px_72px_rgba(0,0,0,0.62)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-start justify-between gap-3 border-b border-[#d4af6a]/15 pb-3">
+        <div className="mb-4 flex items-start justify-between gap-3 border-b border-[#c9ae86]/15 pb-3">
           <div>
             <h3 className="font-serif text-[26px] font-semibold leading-tight text-[#fbf7f0]">
               {unit
@@ -108,13 +108,13 @@ export function EnquireModal() {
                   : 'Enquire About This Project'}
             </h3>
             <p className="mt-1 text-xs text-[#847766]">
-              VRconstructS · {PROJECT_NAME} (Demo Project)
+              VRCONSTRUCTS · {PROJECT_NAME} (Demo Project)
             </p>
           </div>
           <button
             type="button"
             onClick={resetAndClose}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#d4af6a]/20 px-3 py-1.5 text-xs font-semibold text-[#f4eee4] hover:border-[#d4af6a]/50 hover:bg-[#d4af6a]/10"
+            className="inline-flex items-center gap-1 border border-[#c9ae86]/20 px-3 py-1.5 text-xs font-semibold text-[#f4eee4] hover:border-[#c9ae86]/50 hover:bg-[#c9ae86]/10"
           >
             <X className="h-3.5 w-3.5" />
             Close
@@ -123,19 +123,19 @@ export function EnquireModal() {
 
         {resultMode ? (
           <div className="py-4 text-center">
-            <CheckCircle2 className="mx-auto mb-3 h-10 w-10 text-[#d4af6a]" />
-            <h4 className="font-serif text-[28px] font-semibold text-[#e3c386]">
+            <CheckCircle2 className="mx-auto mb-3 h-10 w-10 text-[#c9ae86]" />
+            <h4 className="font-serif text-[28px] font-semibold text-[#dfd0b4]">
               {resultMode === 'email_sent' ? 'Enquiry Sent' : 'Demo Submission Captured'}
             </h4>
             <p className="mx-auto mt-2 max-w-[380px] text-[13px] leading-relaxed text-[#afa290]">
               {resultMode === 'email_sent'
-                ? `Thank you, ${name}. Your enquiry for ${flatLabel} (${floorLabel}) has been sent to VRconstructS.`
+                ? `Thank you, ${name}. Your enquiry for ${flatLabel} (${floorLabel}) has been sent to VRCONSTRUCTS.`
                 : `Your enquiry for ${flatLabel} (${floorLabel}) passed validation in demo mode. Add RESEND_API_KEY and ENQUIRY_TO_EMAIL in .env.local to deliver emails to your inbox.`}
             </p>
             <button
               type="button"
               onClick={resetAndClose}
-              className="btn-gold mt-5 rounded-lg px-6 py-2.5 text-xs"
+              className="btn-gold mt-5 px-6 py-2.5 text-xs"
             >
               Done
             </button>
@@ -150,7 +150,7 @@ export function EnquireModal() {
                 <input
                   readOnly
                   value={floorLabel}
-                  className="w-full rounded-lg border border-[#d4af6a]/30 bg-[#d4af6a]/[0.07] px-3 py-2 text-[13px] font-bold text-[#e3c386] outline-none"
+                  className="w-full border border-[#c9ae86]/30 bg-[#c9ae86]/[0.07] px-3 py-2 text-[13px] font-bold text-[#dfd0b4] outline-none"
                 />
               </div>
               <div>
@@ -160,7 +160,7 @@ export function EnquireModal() {
                 <input
                   readOnly
                   value={flatLabel}
-                  className="w-full rounded-lg border border-[#d4af6a]/30 bg-[#d4af6a]/[0.07] px-3 py-2 text-[13px] font-bold text-[#e3c386] outline-none"
+                  className="w-full border border-[#c9ae86]/30 bg-[#c9ae86]/[0.07] px-3 py-2 text-[13px] font-bold text-[#dfd0b4] outline-none"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -170,7 +170,7 @@ export function EnquireModal() {
                 <input
                   readOnly
                   value={summaryLabel}
-                  className="w-full rounded-lg border border-[#d4af6a]/30 bg-[#d4af6a]/[0.07] px-3 py-2 text-[13px] font-semibold text-[#e3c386] outline-none"
+                  className="w-full border border-[#c9ae86]/30 bg-[#c9ae86]/[0.07] px-3 py-2 text-[13px] font-semibold text-[#dfd0b4] outline-none"
                 />
               </div>
               <div>
@@ -186,7 +186,7 @@ export function EnquireModal() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Your full name"
-                  className="w-full rounded-lg border border-[#d4af6a]/20 bg-[#0c0a08]/60 px-3 py-2 text-[13.5px] text-[#fbf7f0] outline-none focus:border-[#d4af6a] focus:ring-2 focus:ring-[#d4af6a]/20"
+                  className="w-full border border-[#c9ae86]/20 bg-[#0c0a08]/60 px-3 py-2 text-[13.5px] text-[#fbf7f0] outline-none focus:border-[#c9ae86] focus:ring-2 focus:ring-[#c9ae86]/20"
                 />
               </div>
               <div>
@@ -203,7 +203,7 @@ export function EnquireModal() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+91 98765 43210"
-                  className="w-full rounded-lg border border-[#d4af6a]/20 bg-[#0c0a08]/60 px-3 py-2 text-[13.5px] text-[#fbf7f0] outline-none focus:border-[#d4af6a] focus:ring-2 focus:ring-[#d4af6a]/20"
+                  className="w-full border border-[#c9ae86]/20 bg-[#0c0a08]/60 px-3 py-2 text-[13.5px] text-[#fbf7f0] outline-none focus:border-[#c9ae86] focus:ring-2 focus:ring-[#c9ae86]/20"
                 />
               </div>
               <div>
@@ -220,7 +220,7 @@ export function EnquireModal() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full rounded-lg border border-[#d4af6a]/20 bg-[#0c0a08]/60 px-3 py-2 text-[13.5px] text-[#fbf7f0] outline-none focus:border-[#d4af6a] focus:ring-2 focus:ring-[#d4af6a]/20"
+                  className="w-full border border-[#c9ae86]/20 bg-[#0c0a08]/60 px-3 py-2 text-[13.5px] text-[#fbf7f0] outline-none focus:border-[#c9ae86] focus:ring-2 focus:ring-[#c9ae86]/20"
                 />
               </div>
               <div>
@@ -235,7 +235,7 @@ export function EnquireModal() {
                   type="date"
                   value={preferredDate}
                   onChange={(e) => setPreferredDate(e.target.value)}
-                  className="w-full rounded-lg border border-[#d4af6a]/20 bg-[#0c0a08]/60 px-3 py-2 text-[13.5px] text-[#fbf7f0] outline-none focus:border-[#d4af6a] focus:ring-2 focus:ring-[#d4af6a]/20"
+                  className="w-full border border-[#c9ae86]/20 bg-[#0c0a08]/60 px-3 py-2 text-[13.5px] text-[#fbf7f0] outline-none focus:border-[#c9ae86] focus:ring-2 focus:ring-[#c9ae86]/20"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -250,7 +250,7 @@ export function EnquireModal() {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Ask about a similar 3D walkthrough for your project, pricing, or layout options…"
-                  className="min-h-[72px] w-full resize-y rounded-lg border border-[#d4af6a]/20 bg-[#0c0a08]/60 px-3 py-2 text-[13.5px] text-[#fbf7f0] outline-none focus:border-[#d4af6a] focus:ring-2 focus:ring-[#d4af6a]/20"
+                  className="min-h-[72px] w-full resize-y border border-[#c9ae86]/20 bg-[#0c0a08]/60 px-3 py-2 text-[13.5px] text-[#fbf7f0] outline-none focus:border-[#c9ae86] focus:ring-2 focus:ring-[#c9ae86]/20"
                 />
               </div>
             </div>
@@ -269,7 +269,7 @@ export function EnquireModal() {
             </div>
 
             {error && (
-              <div className="mt-3 rounded-lg border border-[#e27d6e]/40 bg-[#e27d6e]/15 px-3 py-2 text-xs text-[#f4b3a9]">
+              <div className="mt-3 border border-[#e27d6e]/40 bg-[#e27d6e]/15 px-3 py-2 text-xs text-[#f4b3a9]">
                 {error}
               </div>
             )}
@@ -282,11 +282,11 @@ export function EnquireModal() {
               {WHATSAPP_NUMBER ? (
                 <a
                   href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-                    `Hi VRconstructS, I'd like to enquire about ${flatLabel} (${floorLabel}) in ${PROJECT_NAME}.`
+                    `Hi VRCONSTRUCTS, I'd like to enquire about ${flatLabel} (${floorLabel}) in ${PROJECT_NAME}.`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#68c08a]/40 bg-[#68c08a]/12 px-3.5 py-2 text-xs font-semibold text-[#8ed6aa] hover:bg-[#68c08a]/20"
+                  className="inline-flex items-center gap-1.5 border border-[#68c08a]/40 bg-[#68c08a]/12 px-3.5 py-2 text-xs font-semibold text-[#8ed6aa] hover:bg-[#68c08a]/20"
                 >
                   <MessageCircle className="h-3.5 w-3.5" />
                   WhatsApp Enquiry
@@ -298,14 +298,14 @@ export function EnquireModal() {
                 <button
                   type="button"
                   onClick={resetAndClose}
-                  className="rounded-lg border border-[#d4af6a]/20 px-4 py-2 text-xs font-semibold text-[#f4eee4] hover:border-[#d4af6a]/45 hover:bg-[#d4af6a]/10"
+                  className="border border-[#c9ae86]/20 px-4 py-2 text-xs font-semibold text-[#f4eee4] hover:border-[#c9ae86]/45 hover:bg-[#c9ae86]/10"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="btn-gold rounded-lg px-5 py-2 text-xs"
+                  className="btn-gold px-5 py-2 text-xs"
                 >
                   {submitting ? 'Sending…' : 'Send Enquiry'}
                 </button>

@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { BrandMark } from '@/components/BrandMark';
 import { Sidebar } from './Sidebar';
+import { TourHud } from './TourHud';
 import { WalkHud } from './WalkHud';
 import { BlueprintModal } from './BlueprintModal';
 import { CompareModal } from './CompareModal';
@@ -95,9 +96,16 @@ export function ExplorerShell() {
           </span>
         </div>
 
+        {/* Subtle architectural corner frame ticks on desktop */}
+        <div aria-hidden="true" className="pointer-events-none hidden md:block">
+          <span className="absolute top-4 left-4 z-10 h-5 w-5 border-t border-l border-[#c9ae86]/35" />
+          <span className="absolute top-4 right-4 z-10 h-5 w-5 border-t border-r border-[#c9ae86]/35" />
+        </div>
+
         <Scene3D />
       </main>
 
+      <TourHud />
       <WalkHud />
       <BlueprintModal />
       <CompareModal />

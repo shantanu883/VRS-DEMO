@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 
-export const alt = 'VRCONSTRUCTS — Beyond the blueprint.';
+export const alt = 'VRCONSTRUCTS — Architectural Visualisation & Services';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -22,41 +22,48 @@ export default function OpenGraphImage() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-          <div
-            style={{
-              width: 58,
-              height: 58,
-              border: '2px solid rgba(201,174,134,0.8)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 32,
-              color: '#e4cfa9',
-            }}
-          >
-            R
-          </div>
+          <svg width="78" height="54" viewBox="0 0 120 82" fill="none">
+            <path d="M19 63V34L36 22V64Z" fill="#dfd0b4" />
+            <path d="M44 65V22L63 8V65Z" fill="#c9ae86" />
+            <path d="M63 8L76 18V65H63V8Z" fill="#171412" />
+            <path
+              d="M44 65V22L63 8L76 18V65"
+              stroke="#f4f1ec"
+              strokeWidth="3"
+            />
+            <path
+              d="M76 64V25L103 42.5V61.5"
+              stroke="#f4f1ec"
+              strokeWidth="2.8"
+            />
+            <path
+              d="M4 63.5C34 74.5 86 74.5 116 63.5C86 79 34 79 4 63.5Z"
+              fill="#c9ae86"
+            />
+          </svg>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div
               style={{
+                display: 'flex',
                 fontFamily: 'sans-serif',
-                fontSize: 24,
-                fontWeight: 600,
-                letterSpacing: '0.24em',
+                fontSize: 28,
+                letterSpacing: '0.18em',
                 color: '#f4f1ec',
               }}
             >
-              VRCONSTRUCTS
+              <span style={{ fontWeight: 800, color: '#e4cfa9' }}>VR</span>
+              <span style={{ fontWeight: 400 }}>CONSTRUCT</span>
+              <span style={{ fontWeight: 800, color: '#e4cfa9' }}>S</span>
             </div>
             <div
               style={{
                 fontFamily: 'sans-serif',
-                fontSize: 12,
-                letterSpacing: '0.24em',
+                fontSize: 11,
+                letterSpacing: '0.2em',
                 color: '#b9afa2',
               }}
             >
-              ARCHITECTURE · VISUALIZATION · TECHNOLOGY
+              — ARCHITECTURAL VISUALISATION &amp; SERVICES —
             </div>
           </div>
         </div>

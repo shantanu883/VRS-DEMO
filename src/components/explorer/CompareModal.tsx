@@ -29,10 +29,10 @@ export function CompareModal() {
       onClick={() => setOpen(false)}
     >
       <div
-        className="w-full max-w-[680px] max-h-[90dvh] overflow-auto rounded-2xl border border-[#d4af6a]/35 bg-[#1b1713] p-5 sm:p-6 shadow-[0_28px_72px_rgba(0,0,0,0.62)]"
+        className="w-full max-w-[680px] max-h-[90dvh] overflow-auto border border-[#c9ae86]/35 bg-[#1b1713] p-5 sm:p-6 shadow-[0_28px_72px_rgba(0,0,0,0.62)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-start justify-between gap-3 border-b border-[#d4af6a]/15 pb-3">
+        <div className="mb-4 flex items-start justify-between gap-3 border-b border-[#c9ae86]/15 pb-3">
           <div>
             <h3 className="font-serif text-[26px] font-semibold leading-tight text-[#fbf7f0]">
               Side-by-Side Comparison
@@ -44,7 +44,7 @@ export function CompareModal() {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#d4af6a]/20 px-3 py-1.5 text-xs font-semibold text-[#f4eee4] hover:border-[#d4af6a]/50 hover:bg-[#d4af6a]/10"
+            className="inline-flex items-center gap-1 border border-[#c9ae86]/20 px-3 py-1.5 text-xs font-semibold text-[#f4eee4] hover:border-[#c9ae86]/50 hover:bg-[#c9ae86]/10"
           >
             <X className="h-3.5 w-3.5" />
             Close
@@ -53,19 +53,19 @@ export function CompareModal() {
 
         <table className="w-full border-collapse text-[13px]">
           <thead>
-            <tr className="border-b border-[#d4af6a]/20 text-left">
+            <tr className="border-b border-[#c9ae86]/20 text-left">
               <th className="w-[32%] py-2.5 pr-3" />
-              <th className="py-2.5 pr-3 font-serif text-[18px] text-[#e3c386]">
+              <th className="py-2.5 pr-3 font-serif text-[18px] text-[#dfd0b4]">
                 Flat {a.flatNo} ({a.id})
               </th>
-              <th className="py-2.5 font-serif text-[18px] text-[#e3c386]">
+              <th className="py-2.5 font-serif text-[18px] text-[#dfd0b4]">
                 Flat {b.flatNo} ({b.id})
               </th>
             </tr>
           </thead>
           <tbody>
             {rows.map(([label, v1, v2]) => (
-              <tr key={label} className="border-b border-[#d4af6a]/12">
+              <tr key={label} className="border-b border-[#c9ae86]/12">
                 <th className="py-2.5 pr-3 text-left font-semibold text-[#afa290]">
                   {label}
                 </th>
